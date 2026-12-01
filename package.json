@@ -1,0 +1,18 @@
+{
+  "name": "racnoi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rác Nổi – ứng dụng điện thoại phát hiện rác thải nổi trên mặt nước bằng YOLO26s (chạy trên máy)",
+  "scripts": {
+    "www": "python3 tools/make_www.py",
+    "android": "npx cap add android && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1",
+    "@capacitor/filesystem": "6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}

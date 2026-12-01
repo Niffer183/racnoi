@@ -1,0 +1,8 @@
+{
+  "appId": "vn.doan.racnoi",
+  "appName": "Rác Nổi",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b3a35"
+  }
+}

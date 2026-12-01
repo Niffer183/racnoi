@@ -1,0 +1,549 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><style>body{margin:0}img{max-width:100%}</style></head><body><title>Rác Nổi YOLO26</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b3a35">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday field tool, calm and exact
+   IDEA a field inspection kit for canal water: photo in, verdict and tally out
+   PICTURE the analysed photo itself, boxes coloured by kind of rubbish
+   COLOUR canal-water green ground for the header, white work surface, one orange for actions, six class colours
+   TYPE Be Vietnam Pro 800 for titles and figures, 400 for text
+   LAYOUT laptop: photo 60% left, verdict + tally + settings right; phone: title, photo, verdict, sticky action bar */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f7,#0c1413);--card:light-dark(#ffffff,#13201e);--ink:light-dark(#0f1f1d,#e6efed);--mute:light-dark(#55625f,#9fb0ac);--line:light-dark(#dbe3e1,#24332f);--water:#0b3a35;--water2:#11564d;--act:#ea580c;--act-ink:#fff;--soft:light-dark(#eaf1ef,#192826)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--water);color:#eaf6f3;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:44px;height:44px;flex:none}
+.brand h1{font-size:clamp(24px,4vw,32px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.brand p{margin:2px 0 0;font-size:14px;color:#b9d8d1}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#fbbf24}
+.chip.ok i{background:#4ade80}.chip.err i{background:#f87171}
+.wrap{max-width:1240px;margin:0 auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;padding-block:22px 28px;align-items:start}
+.grid>section:first-child{position:sticky;top:16px}
+.stage{position:relative;background:#0e1b19;border-radius:14px;overflow:hidden;min-height:220px;display:grid;place-items:center}
+.stage canvas{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain}
+.overlay{position:absolute;inset:0;background:#06100fcc;color:#e9f5f2;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px}
+.overlay p{margin:0;font-weight:600;font-size:15px;max-width:30ch}
+.prog{width:min(260px,60vw);height:6px;border-radius:9px;background:#ffffff24;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--act);transition:width .2s}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid #ffffff33;border-top-color:var(--act);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.prog i{transition:none}}
+.cap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 2px 0;font-size:14px;color:var(--mute)}
+.cap b{color:var(--ink);font-weight:600}
+#caption{overflow-wrap:anywhere}
+.samples{display:flex;gap:8px;margin-left:auto}
+.sbtn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.sbtn[aria-pressed=true]{border-color:var(--water2);background:var(--soft)}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.actions.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.livestop{position:absolute;top:10px;right:10px;z-index:3;font:700 14px/1 "Be Vietnam Pro",system-ui,sans-serif;background:#b91c1c;color:#fff;border:0;border-radius:999px;padding:10px 14px;min-height:40px;cursor:pointer}
+.livebadge{position:absolute;top:10px;left:10px;z-index:3;background:#000a;color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:6px 10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px/1.2 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;padding:8px 10px;text-align:center;user-select:none}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.primary{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.btn:hover{filter:brightness(.97)}.btn:active{transform:translateY(1px)}
+.btn:focus-within,.btn:focus-visible,.sbtn:focus-visible,.seg button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.vis{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.panel{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.verdict{border-top:6px solid var(--lv,#15803d)}
+.lv{display:inline-block;font-weight:700;font-size:14px;color:#fff;background:var(--lv,#15803d);border-radius:999px;padding:4px 12px}
+.big{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}
+.big strong{font-size:clamp(56px,9vw,76px);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big span{font-size:17px;font-weight:600}
+.msg{margin:6px 0 0;color:var(--ink)}
+.meta{margin:8px 0 0;font-size:13px;color:var(--mute)}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h3{font-size:16px;margin:0 0 12px;font-weight:700}
+.row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;margin:9px 0}
+.sw{width:12px;height:12px;border-radius:3px}
+.bar{height:8px;border-radius:9px;background:var(--soft);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.num{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{color:var(--mute);font-weight:500}
+.set{display:grid;gap:14px}
+.set label.t{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:11px;padding:3px;gap:3px}
+.seg button{font:600 14px/1.2 "Be Vietnam Pro",system-ui,sans-serif;border:0;background:transparent;color:var(--ink);border-radius:9px;min-height:42px;cursor:pointer;padding:4px}
+.seg button small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px #0002}
+.tog{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.tog input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none;cursor:pointer;margin:0;transition:background .15s}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tog input:checked{background:var(--water2)}.tog input:checked::after{left:21px}
+.tog input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.tog b{display:block;font-size:14px}.tog span{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.two .btn{min-height:44px;font-size:14px}
+details summary{cursor:pointer;font-weight:700;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sec{padding-block:6px 30px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile strong{display:block;font-size:30px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mute)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.th{font:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;color:var(--ink)}
+.th[aria-current=true]{outline:3px solid var(--water2)}
+.th img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#0e1b19}
+.th div{padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.th em{font-style:normal;color:#fff;border-radius:99px;padding:1px 8px;font-weight:600;white-space:nowrap}
+.timeline{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line);padding-top:8px}
+.timeline i{flex:1;min-width:2px;border-radius:3px 3px 0 0}
+.tl-ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.foot{border-top:1px solid var(--line);padding-block:20px 110px;font-size:14px;color:var(--mute)}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.foot p{margin:0 0 6px}
+.lvl{display:flex;flex-wrap:wrap;gap:6px}
+.lvl span{color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f1f1d;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw}
+@media(max-width:860px){
+ .grid{grid-template-columns:minmax(0,1fr);gap:16px;padding-block:14px 20px}
+ .grid>section:first-child{position:static}
+ .actions{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+ .foot .wrap{grid-template-columns:minmax(0,1fr)}
+ .chip{margin-left:0}
+}
+@media(max-width:420px){.actions .btn{font-size:14px;gap:5px;padding:6px 4px;white-space:nowrap}.btn svg{width:18px;height:18px}.samples{margin-left:0}}
+@media(max-width:340px){.actions .btn svg{display:none}}
+@media(max-width:480px){.actions.four .btn svg{display:none}.actions.four .btn{font-size:13px}}
+</style>
+
+<header class="top pad">
+  <div class="in">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="11" fill="#11564d"/><path d="M5 27c4-3 7-3 11 0s7 3 11 0 7-3 12 0v11H5z" fill="#2aa198"/><path d="M5 31c4-3 7-3 11 0s7 3 11 0 7-3 12 0" stroke="#eaf6f3" stroke-width="2" fill="none"/><rect x="15" y="10" width="7" height="15" rx="3" fill="#60a5fa"/><rect x="16.5" y="7" width="4" height="4" rx="1" fill="#93c5fd"/><path d="M25 18l7-3 3 8-7 2z" fill="#fb923c"/></svg>
+    <div class="brand"><h1>Rác Nổi</h1><p>Phát hiện rác thải trên mặt nước · YOLO26s chạy ngay trên máy</p></div>
+    <span class="chip" id="chip"><i></i><span id="chipText">Đang tải mô hình…</span></span>
+  </div>
+</header>
+
+<main class="wrap grid pad">
+  <section aria-label="Ảnh phân tích">
+    <div class="stage" id="stage">
+      <canvas id="cv" width="1200" height="896" aria-label="Ảnh đã khoanh vùng rác"></canvas>
+      <button class="livestop" id="liveStop" type="button" hidden>Dừng camera</button><span class="livebadge" id="liveBadge" hidden>Trực tiếp</span>
+      <div class="overlay" id="busy" hidden><div class="spin"></div><p id="busyText">Đang phân tích…</p><div class="prog"><i id="busyBar"></i></div></div>
+    </div>
+    <div class="cap"><span id="caption"><b>Ảnh mẫu 1</b> · kênh rạch rác dày đặc</span>
+      <div class="samples"><button class="sbtn" id="s0" aria-pressed="true">Mẫu 1</button><button class="sbtn" id="s1" aria-pressed="false">Mẫu 2</button></div>
+    </div>
+    <div class="actions" id="actions">
+      <label class="btn primary" id="bCam"><input class="vis" type="file" accept="image/*" capture="environment" id="inCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp ảnh</label>
+      <label class="btn" id="bPick"><input class="vis" type="file" accept="image/*" multiple id="inPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Chọn ảnh</label>
+      <label class="btn" id="bVid"><input class="vis" type="file" accept="video/*" id="inVid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Video</label>
+      <button class="btn" id="bLive" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a5.5 5.5 0 0 0 0 8M16 8a5.5 5.5 0 0 1 0 8"/></svg>Trực tiếp</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Kết quả">
+    <div class="card verdict" id="verdict">
+      <span class="lv" id="lvName">Ô nhiễm nghiêm trọng</span>
+      <div class="big"><strong id="count">0</strong><span>vật thể rác</span></div>
+      <p class="msg" id="lvMsg"></p>
+      <p class="meta" id="meta"></p>
+    </div>
+    <div class="card">
+      <h3 id="compTitle">Thành phần rác</h3>
+      <div id="comp"></div>
+    </div>
+    <div class="card set">
+      <div><label class="t">Độ nhạy</label>
+        <div class="seg" id="segConf"><button data-v="0.2" aria-pressed="false">Bắt nhiều hơn<small>ngưỡng 0,20</small></button><button data-v="0.3" aria-pressed="true">Cân bằng<small>ngưỡng 0,30</small></button><button data-v="0.5" aria-pressed="false">Chắc chắn<small>ngưỡng 0,50</small></button></div></div>
+      <div><label class="t">Độ phân giải phân tích</label>
+        <div class="seg" id="segRes"><button data-v="640" aria-pressed="false">Nhanh<small>640</small></button><button data-v="960" aria-pressed="true">Chuẩn<small>960</small></button><button data-v="1280" aria-pressed="false">Chi tiết<small>1280</small></button></div></div>
+      <label class="tog"><input type="checkbox" id="deep"><div><b>Quét kỹ</b><span>Chia ảnh lớn thành nhiều ô để tìm rác nhỏ, ở xa. Chậm hơn khoảng 8–12 lần.</span></div></label>
+      <div class="two"><button class="btn" id="saveImg">Lưu ảnh kết quả</button><button class="btn" id="saveCsv">Xuất bảng CSV</button></div>
+    </div>
+    <div class="card"><details id="listBox"><summary>Danh sách vật thể (<span id="listN">0</span>)</summary><div class="scroll"><table><thead><tr><th>#</th><th>Loại rác</th><th class="n">Tin cậy</th><th class="n">Kích thước (px)</th></tr></thead><tbody id="list"></tbody></table></div></details></div>
+  </section>
+</main>
+
+<section class="wrap pad sec" id="batchSec" hidden>
+  <h2>Nhiều ảnh: tổng hợp khu vực</h2>
+  <div class="tiles" id="batchTiles"></div>
+  <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section class="wrap pad sec" id="videoSec" hidden>
+  <h2 id="vTitle">Video: số rác theo thời gian</h2>
+  <div class="tiles" id="vTiles"></div>
+  <div class="card"><h3>Số vật thể ở từng khung hình được lấy mẫu</h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0 giây</span><span id="tlEnd"></span></div></div>
+</section>
+
+<footer class="foot pad">
+  <div class="wrap">
+    <div>
+      <p><b>Mô hình:</b> YOLO26s huấn luyện trên 3.186 ảnh, nhận 6 loại rác; mAP50 = 0,478 trên tập kiểm thử độc lập. Ảnh và video được xử lý ngay trên thiết bị của bạn, không gửi đi đâu.</p>
+      <p>Lần đầu mở cần tải khoảng 31 MB (mô hình 19 MB và bộ chạy 11 MB); những lần sau dùng bản đã lưu trên máy.</p>
+    </div>
+    <div><p><b>Mức độ ô nhiễm theo số vật thể</b></p><div class="lvl"><span style="background:#15803d">0 · Sạch sẽ</span><span style="background:#a16207">1–3 · Nhẹ</span><span style="background:#c2410c">4–7 · Trung bình</span><span style="background:#b91c1c">trên 7 · Nghiêm trọng</span></div></div>
+  </div>
+</footer>
+
+<script src="core.js"></script>
+<script src="ort.wasm.min.js"></script>
+<script>
+{
+const C = window.RacCore, $ = (id) => document.getElementById(id);
+const SAMPLES = [
+  { url: "samples/kenh_rac_day_dac.jpg", name: "Ảnh mẫu 1", note: "kênh rạch rác dày đặc" },
+  { url: "samples/kenh_ke_da.jpg", name: "Ảnh mẫu 2", note: "kênh có kè đá, rác rải rác" },
+];
+const MIN_CONF = 0.2;
+const SHORT = { clean: "Sạch", low: "Nhẹ", medium: "Trung bình", high: "Nặng" };
+const st = { sess: null, conf: 0.3, res: 960, deep: false, cur: null, pre: null, batch: [], busy: false, video: null };
+const fmt = (x, d = 2) => x.toFixed(d).replace(".", ",");
+const short = (n) => (n.length > 30 ? n.slice(0, 14) + "…" + n.slice(-12) : n);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+let toastT;
+function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+function setChip(t, cls) { $("chipText").textContent = t; $("chip").className = "chip " + (cls || ""); }
+function busy(on, text, p) { $("busy").hidden = !on; if (text) $("busyText").textContent = text; $("busyBar").style.width = Math.round((p || 0) * 100) + "%"; }
+
+/* ---------- Nạp mô hình (trọng số float16 → float32), lưu đệm trong IndexedDB ---------- */
+function idb() { return new Promise((res, rej) => { const q = indexedDB.open("racnoi", 1); q.onupgradeneeded = () => q.result.createObjectStore("f"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function cacheGet(k) { try { const db = await idb(); return await new Promise((r) => { const q = db.transaction("f").objectStore("f").get(k); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } }
+async function cachePut(k, v) { try { const db = await idb(); db.transaction("f", "readwrite").objectStore("f").put(v, k); } catch (e) {} }
+async function fetchBytes(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
+  const len = +r.headers.get("content-length") || 0;
+  if (!r.body || !len) { const b = new Uint8Array(await r.arrayBuffer()); onp(b.length); return b; }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(value.length); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+const H2F = (() => { const t = new Float32Array(65536); for (let h = 0; h < 65536; h++) { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; t[h] = e === 0 ? s * 2 ** -14 * (f / 1024) : e === 31 ? (f ? NaN : s * Infinity) : s * 2 ** (e - 15) * (1 + f / 1024); } return t; })();
+function rebuild(man, packed) {
+  const out = new Uint8Array(man.total); let p = 0;
+  for (const [off, len, kind] of man.segments) {
+    if (kind === 1) {
+      const n = len / 4, src = new Uint16Array(packed.buffer.slice(packed.byteOffset + p, packed.byteOffset + p + 2 * n)), dst = new Float32Array(n);
+      for (let i = 0; i < n; i++) dst[i] = H2F[src[i]];
+      out.set(new Uint8Array(dst.buffer), off); p += 2 * n;
+    } else { out.set(packed.subarray(p, p + len), off); p += len; }
+  }
+  return out;
+}
+async function loadModel() {
+  try {
+    if (!window.ort) throw new Error("không tải được bộ chạy onnxruntime");
+    const base = new URL("./", location.href).href;
+    // glue của onnxruntime để đuôi .js: máy chủ nào (kể cả WebView Android) cũng trả đúng kiểu JavaScript
+    ort.env.wasm.wasmPaths = { mjs: base + "ort-glue.js", wasm: base + "ort-wasm-simd-threaded.wasm" };
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    const man = await (await fetch("model/weights.json")).json();
+    let graph = await cacheGet(man.version + ":graph"), packed = await cacheGet(man.version + ":w");
+    if (!graph || !packed) {
+      let got = 0; const total = man.packedBytes + 1119414;
+      const onp = (n) => { got += n; setChip("Đang tải mô hình " + Math.min(99, Math.round((got / total) * 100)) + "%"); };
+      // tệp nhị phân mang đuôi .wasm vì máy chủ artifact chỉ phục vụ các kiểu tệp web chuẩn; nội dung là ONNX / trọng số float16
+      graph = await fetchBytes("model/" + man.graph, onp);
+      const ps = []; for (const f of man.parts) ps.push(await fetchBytes("model/" + f, onp));
+      packed = new Uint8Array(man.packedBytes); let o = 0; for (const b of ps) { packed.set(b, o); o += b.length; }
+      cachePut(man.version + ":graph", graph); cachePut(man.version + ":w", packed);
+    }
+    setChip("Đang khởi động mô hình…");
+    await paint();
+    const data = rebuild(man, packed);
+    st.sess = await ort.InferenceSession.create(graph, { executionProviders: ["wasm"], graphOptimizationLevel: "all", externalData: [{ path: man.externalPath, data }] });
+    setChip("Sẵn sàng · YOLO26s", "ok");
+    document.querySelectorAll(".actions .btn").forEach((b) => b.removeAttribute("aria-disabled"));
+  } catch (e) {
+    console.error(e); setChip("Không tải được mô hình", "err");
+    toast("Không tải được mô hình: " + (e.message || e) + ". Ảnh mẫu vẫn xem được.");
+  }
+}
+async function run(tensor, W, H) {
+  await paint();
+  const r = await st.sess.run({ images: new ort.Tensor("float32", tensor, [1, 3, H, W]) });
+  const o = r.output0; return { data: o.data, dims: o.dims };
+}
+
+/* ---------- Ảnh ---------- */
+async function decode(src, maxSide = C.TILE_MAX_SIDE) {
+  const blob = typeof src === "string" ? await (await fetch(src)).blob() : src;
+  let bmp; try { bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch (e) { bmp = await createImageBitmap(blob); }
+  const W0 = bmp.width, H0 = bmp.height, s = Math.min(1, maxSide / Math.max(W0, H0));
+  const w = Math.round(W0 * s), h = Math.round(H0 * s);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, w, h);
+  bmp.close && bmp.close();
+  return { canvas: cv, W0, H0, s, w, h };
+}
+const pixels = (im) => { const d = im.canvas.getContext("2d").getImageData(0, 0, im.w, im.h); return { data: d.data, width: im.w, height: im.h }; };
+async function analyze(im, opts = {}) {
+  const r = await C.detect(run, pixels(im), { conf: MIN_CONF, deep: opts.deep ?? st.deep, maxSize: opts.maxSize ?? st.res, origW: im.W0, origH: im.H0, onProgress: opts.onProgress });
+  return r;
+}
+const shown = (boxes) => boxes.filter((b) => b[4] >= st.conf - 1e-9);
+
+/* ---------- Vẽ và hiển thị kết quả ---------- */
+function draw(im, boxes) {
+  const cv = $("cv"), g = cv.getContext("2d");
+  cv.width = im.w; cv.height = im.h; g.drawImage(im.canvas, 0, 0);
+  // nét và chữ theo kích thước đang hiển thị, để trên điện thoại vẫn đọc được
+  const k = im.w / Math.max(280, cv.clientWidth || $("stage").clientWidth || 600), lw = Math.max(1.5, 2.2 * k), fs = Math.round(Math.max(10, 12.5 * k));
+  g.font = `600 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
+  for (const b of [...boxes].reverse()) {
+    const c = C.CLASSES[b[5]], [x1, y1, x2, y2] = b;
+    g.lineWidth = lw; g.strokeStyle = c.color; g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const t = c.vi + " " + fmt(b[4]), tw = g.measureText(t).width + fs * 0.6, th = fs * 1.35;
+    let ty = y1 - th; if (ty < 0) ty = y1;
+    let tx = Math.min(x1 - lw / 2, im.w - tw); if (tx < 0) tx = 0;
+    g.fillStyle = c.color; g.fillRect(tx, ty, tw, th); g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.3, ty + fs * 0.17);
+  }
+  cv.setAttribute("aria-label", `Ảnh đã khoanh ${boxes.length} vật thể rác`);
+}
+function renderPanel(boxes, meta, title) {
+  const sm = C.summarize(boxes), lv = sm.level;
+  $("verdict").style.setProperty("--lv", lv.color); $("lvName").style.background = lv.color;
+  $("lvName").textContent = lv.name; $("count").textContent = sm.total; $("lvMsg").textContent = lv.msg; $("meta").textContent = meta || "";
+  $("compTitle").textContent = title || "Thành phần rác";
+  renderComp(sm.counts);
+  $("listN").textContent = sm.total;
+  $("list").innerHTML = boxes.map((b, i) => `<tr><td>${i + 1}</td><td><span class="sw" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${C.CLASSES[b[5]].color}"></span>${C.CLASSES[b[5]].vi}</td><td class="n">${fmt(b[4])}</td><td class="n">${Math.round(b[2] - b[0])}×${Math.round(b[3] - b[1])}</td></tr>`).join("") || `<tr><td colspan="4">Không có vật thể nào.</td></tr>`;
+}
+function renderComp(counts) {
+  const tot = counts.reduce((a, b) => a + b, 0), mx = Math.max(1, ...counts);
+  $("comp").innerHTML = C.CLASSES.map((c, i) => `<div class="row"><span class="sw" style="background:${c.color}"></span><div><div style="font-size:14px">${c.vi}</div><div class="bar"><i style="width:${(counts[i] / mx) * 100}%;background:${c.color}"></i></div></div><span class="num">${counts[i]} <small>${tot ? Math.round((counts[i] / tot) * 100) + "%" : ""}</small></span></div>`).join("");
+}
+function show() {
+  const c = st.cur; if (!c) return;
+  const boxes = shown(c.raw);
+  draw(c.im, boxes);
+  const how = `${c.passes > 1 ? "quét kỹ " + c.passes + " lượt" : "1 lượt"} · ảnh ${c.size} · ${fmt(c.ms / 1000, 1)} giây${c.pre ? " (tính sẵn)" : ""}`;
+  renderPanel(boxes, `Ngưỡng ${fmt(st.conf)} · ${how}`);
+  $("caption").innerHTML = ""; const b = document.createElement("b"); b.textContent = c.name; $("caption").append(b, document.createTextNode(c.note ? " · " + c.note : ""));
+}
+
+/* ---------- Ảnh mẫu (kết quả tính sẵn ở độ phân giải Chuẩn) ---------- */
+async function openSample(i) {
+  if (st.busy) return;
+  document.querySelectorAll(".samples .sbtn").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  const s = SAMPLES[i], im = await decode(s.url);
+  const key = s.url.split("/").pop(), pre = st.pre && st.pre[key] && st.pre[key][st.deep ? "deep" : "fast"];
+  st.cur = { kind: "sample", idx: i, im, name: s.name, note: s.note, raw: [], size: st.res, passes: 1, ms: 0 };
+  if (pre && st.res === 960) Object.assign(st.cur, { raw: pre.boxes, size: pre.size, passes: pre.passes, ms: pre.ms, pre: true });
+  else if (st.sess) return redo();
+  show();
+}
+
+/* ---------- Ảnh của người dùng ---------- */
+async function redo() {
+  const c = st.cur; if (!c || !st.sess || st.busy) return;
+  if (c.kind === "video") return;
+  st.busy = true;
+  try {
+    busy(true, st.deep ? "Đang quét kỹ…" : "Đang phân tích…", 0.05);
+    const r = await analyze(c.im, { onProgress: (p) => busy(true, st.deep ? `Đang quét kỹ… ${Math.round(p * 100)}%` : "Đang phân tích…", p) });
+    Object.assign(c, { raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms, pre: false });
+    if (c.batchIdx != null) { const e = st.batch[c.batchIdx]; e.raw = r.boxes; renderBatch(); }
+  } catch (e) { console.error(e); toast("Lỗi khi phân tích: " + (e.message || e)); }
+  finally { st.busy = false; busy(false); }
+  show();
+}
+function needModel() { if (st.sess) return true; toast("Mô hình chưa tải xong, đợi một chút rồi thử lại."); return false; }
+async function openFiles(files) {
+  if (!files.length || !needModel() || st.busy) return;
+  document.querySelectorAll(".samples .sbtn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  $("videoSec").hidden = true;
+  if (files.length === 1) {
+    $("batchSec").hidden = true; st.batch = [];
+    const im = await decode(files[0]);
+    st.cur = { kind: "photo", im, name: short(files[0].name || "Ảnh vừa chụp"), note: `${im.W0}×${im.H0}`, raw: [], size: 0, passes: 1, ms: 0 };
+    draw(im, []); return redo();
+  }
+  st.busy = true; st.batch = []; $("batchSec").hidden = false;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      busy(true, `Đang phân tích ảnh ${i + 1}/${files.length}…`, i / files.length);
+      const im = await decode(files[i]);
+      draw(im, []);
+      const r = await analyze(im);
+      const th = document.createElement("canvas"), k = 320 / Math.max(im.w, im.h); th.width = Math.round(im.w * k); th.height = Math.round(im.h * k);
+      th.getContext("2d").drawImage(im.canvas, 0, 0, th.width, th.height);
+      st.batch.push({ file: files[i], name: short(files[i].name || `Ảnh ${i + 1}`), raw: r.boxes, thumb: th.toDataURL("image/jpeg", 0.7), size: r.size, passes: r.passes, ms: r.ms, W0: im.W0, H0: im.H0 });
+      st.cur = { kind: "photo", batchIdx: i, im, name: st.batch[i].name, note: `${im.W0}×${im.H0}`, raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms };
+      show(); renderBatch();
+    }
+  } catch (e) { console.error(e); toast("Lỗi khi phân tích: " + (e.message || e)); }
+  finally { st.busy = false; busy(false); }
+}
+function renderBatch() {
+  const B = st.batch; if (!B.length) return;
+  const sums = B.map((e) => C.summarize(shown(e.raw))), withT = sums.filter((s) => s.total > 0).length, tot = sums.reduce((a, s) => a + s.total, 0);
+  const high = sums.filter((s) => s.level.key === "high").length;
+  $("batchTiles").innerHTML = [[B.length, "ảnh đã phân tích"], [Math.round((withT / B.length) * 100) + "%", "ảnh có rác"], [tot, "vật thể rác"], [high, "ảnh ô nhiễm nghiêm trọng"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("");
+  $("thumbs").innerHTML = B.map((e, i) => `<button class="th" data-i="${i}" aria-current="${st.cur && st.cur.batchIdx === i}"><img alt="" src="${e.thumb}"><div><span>${sums[i].total} vật thể</span><em style="background:${sums[i].level.color}">${SHORT[sums[i].level.key]}</em></div></button>`).join("");
+  $("thumbs").querySelectorAll(".th img").forEach((img, i) => (img.alt = B[i].name));
+}
+$("thumbs").addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".th"); if (!b || st.busy) return;
+  const i = +b.dataset.i, e = st.batch[i], im = await decode(e.file);
+  st.cur = { kind: "photo", batchIdx: i, im, name: e.name, note: `${e.W0}×${e.H0}`, raw: e.raw, size: e.size, passes: e.passes, ms: e.ms };
+  show(); renderBatch(); $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+/* ---------- Video: lấy mẫu khung hình, phân tích ở độ phân giải Nhanh ---------- */
+async function openVideo(file) {
+  if (!file || !needModel() || st.busy) return;
+  document.querySelectorAll(".samples .sbtn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  $("batchSec").hidden = true; st.batch = [];
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+  st.busy = true;
+  try {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("trình duyệt không đọc được video này")); });
+    const dur = v.duration || 0, step = Math.max(dur <= 20 ? 0.5 : 1, dur / 90), frames = [];
+    const vw = v.videoWidth, vh = v.videoHeight, s = Math.min(1, 1280 / Math.max(vw, vh));
+    const cv = document.createElement("canvas"); cv.width = Math.round(vw * s); cv.height = Math.round(vh * s);
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    let best = null;
+    for (let t = 0; t < dur - 0.05; t += step) {
+      busy(true, `Đang phân tích video ${Math.round((t / dur) * 100)}%`, t / dur);
+      await new Promise((res) => { v.onseeked = res; v.currentTime = t; });
+      g.drawImage(v, 0, 0, cv.width, cv.height);
+      const im = { canvas: cv, W0: vw, H0: vh, s, w: cv.width, h: cv.height };
+      const r = await C.detect(run, pixels(im), { conf: MIN_CONF, maxSize: Math.min(640, st.res), origW: vw, origH: vh });
+      frames.push({ t, raw: r.boxes, ms: r.ms });
+      const keep = shown(r.boxes);
+      draw(im, keep);
+      if (!best || keep.length > shown(best.raw).length) { const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = cv.height; c2.getContext("2d").drawImage(cv, 0, 0); best = { t, raw: r.boxes, im: { canvas: c2, W0: vw, H0: vh, s, w: cv.width, h: cv.height }, size: r.size, ms: r.ms }; }
+    }
+    st.video = { name: file.name || "Video", dur, frames, best };
+    st.cur = { kind: "video", im: best.im, name: "Khung nhiều rác nhất", note: `giây ${fmt(best.t, 1)} của ${file.name || "video"}`, raw: best.raw, size: best.size, passes: 1, ms: best.ms };
+    show(); renderVideo();
+  } catch (e) { console.error(e); toast("Lỗi khi phân tích video: " + (e.message || e)); }
+  finally { st.busy = false; busy(false); URL.revokeObjectURL(v.src); }
+}
+function renderVideo() {
+  const V = st.video; if (!V) return;
+  const counts = V.frames.map((f) => shown(f.raw).length), mean = counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length), mx = Math.max(0, ...counts);
+  const comp = C.CLASSES.map(() => 0); V.frames.forEach((f) => shown(f.raw).forEach((b) => comp[b[5]]++));
+  $("videoSec").hidden = false;
+  $("vTitle").textContent = "Video: số rác theo thời gian";
+  $("vTiles").innerHTML = [[counts.length, "khung hình đã phân tích"], [fmt(mean, 1), "vật thể trung bình mỗi khung"], [mx, "vật thể ở khung nhiều nhất"], [fmt(V.dur, 1) + " s", "độ dài video"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("");
+  const top = Math.max(1, mx);
+  $("tl").innerHTML = counts.map((c, i) => `<i title="giây ${fmt(V.frames[i].t, 1)}: ${c} vật thể" style="height:${Math.max(2, (c / top) * 100)}%;background:${C.level(c).color}"></i>`).join("");
+  $("tlEnd").textContent = fmt(V.dur, 1) + " giây";
+  const sm = C.level(Math.round(mean));
+  renderPanel(shown(V.best.raw), `Cả video: trung bình ${fmt(mean, 1)} vật thể mỗi khung, mức theo trung bình là “${sm.name}”. Khung hiển thị: giây ${fmt(V.best.t, 1)}, ngưỡng ${fmt(st.conf)}, ảnh ${V.best.size}.`, "Thành phần rác ở khung này");
+  // thẻ thành phần cộng dồn cả video
+  const tot = comp.reduce((a, b) => a + b, 0);
+  $("vTiles").insertAdjacentHTML("beforeend", `<div class="tile" style="grid-column:1/-1"><span>Cộng dồn các khung: ${C.CLASSES.map((c, i) => `${c.vi} ${comp[i]}`).join(" · ")} (tổng ${tot} lượt)</span></div>`);
+}
+
+/* ---------- Lưu tệp (dùng khả năng tải xuống của trang, hoặc liên kết tải về khi chạy độc lập) ---------- */
+let dl = null; if (window.claude && window.claude.use) window.claude.use("downloads").then((d) => (dl = d)).catch(() => {});
+async function saveNative(name, blob) {
+  // Trong ứng dụng APK (Capacitor): ghi vào thư mục Tài liệu/RacNoi của điện thoại
+  const FS = window.Capacitor.Plugins.Filesystem;
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  for (const directory of ["DOCUMENTS", "EXTERNAL"]) {
+    try { await FS.writeFile({ path: "RacNoi/" + name, data: b64, directory, recursive: true }); toast((directory === "DOCUMENTS" ? "Đã lưu vào Tài liệu/RacNoi/" : "Đã lưu vào bộ nhớ ứng dụng/RacNoi/") + name); return; } catch (e) { console.warn(e); }
+  }
+  toast("Không lưu được tệp.");
+}
+async function saveFile(name, blob) {
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) return saveNative(name, blob);
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast("Đã lưu " + name); }
+    catch (e) { if (e && e.code === "declined") return; if (e && e.code === "host_unavailable") toast("Ứng dụng Claude này chưa lưu được tệp; hãy mở trang trên trình duyệt."); else toast("Không lưu được tệp (" + ((e && e.code) || e) + ")."); }
+    return;
+  }
+  if (window.claude) { toast("Trang này chưa được phép lưu tệp."); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+$("saveImg").addEventListener("click", () => { if (!st.cur) return; $("cv").toBlob((b) => b && saveFile(`racnoi_ketqua_${stamp()}.jpg`, b), "image/jpeg", 0.9); });
+$("saveCsv").addEventListener("click", () => {
+  if (!st.cur) return;
+  let rows = [["anh", "stt", "loai_rac", "do_tin_cay", "x1", "y1", "x2", "y2"]];
+  const add = (name, raw, s) => shown(raw).forEach((b, i) => rows.push([name, i + 1, C.CLASSES[b[5]].vi, b[4].toFixed(3), ...b.slice(0, 4).map((v) => Math.round(v / s))]));
+  if (st.batch.length) st.batch.forEach((e) => add(e.name, e.raw, Math.min(1, C.TILE_MAX_SIDE / Math.max(e.W0, e.H0))));
+  else if (st.cur.kind === "video") st.video.frames.forEach((f) => add(`giay_${f.t.toFixed(1)}`, f.raw, st.cur.im.s));
+  else add(st.cur.name, st.cur.raw, st.cur.im.s || 1);
+  const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  saveFile(`racnoi_bang_${stamp()}.csv`, new Blob([csv], { type: "text/csv" }));
+});
+
+/* ---------- Điều khiển ---------- */
+function seg(id, key, after) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || st.busy) return;
+    $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    st[key] = +b.dataset.v; after();
+  });
+}
+const refreshView = () => { if (st.cur && st.cur.kind === "video") { show(); renderVideo(); return; } show(); renderBatch(); };
+seg("segConf", "conf", refreshView);
+const rerun = () => { if (!st.cur) return; if (st.cur.kind === "sample") openSample(st.cur.idx); else if (st.cur.kind === "video") toast("Video đã phân tích; đổi cài đặt sẽ áp dụng cho video tiếp theo."); else if (needModel()) redo(); };
+seg("segRes", "res", rerun);
+$("deep").addEventListener("change", (e) => { if (st.busy) { e.target.checked = st.deep; return; } st.deep = e.target.checked; rerun(); });
+$("s0").addEventListener("click", () => { $("batchSec").hidden = true; $("videoSec").hidden = true; st.batch = []; openSample(0); });
+$("s1").addEventListener("click", () => { $("batchSec").hidden = true; $("videoSec").hidden = true; st.batch = []; openSample(1); });
+$("inCam").addEventListener("change", (e) => { openFiles([...e.target.files]); e.target.value = ""; });
+$("inPick").addEventListener("change", (e) => { openFiles([...e.target.files]); e.target.value = ""; });
+$("inVid").addEventListener("change", (e) => { openVideo(e.target.files[0]); e.target.value = ""; });
+
+/* ---------- Camera trực tiếp (chỉ có khi chạy độc lập hoặc trong APK; trang trong Claude không dùng được camera) ---------- */
+if (!window.claude && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("bLive").hidden = false; $("actions").classList.add("four"); }
+async function startLive() {
+  if (!needModel() || st.busy) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false }); }
+  catch (e) { toast("Không mở được camera: " + (e.message || e.name)); return; }
+  const v = document.createElement("video"); v.playsInline = true; v.muted = true; v.srcObject = stream;
+  try { await v.play(); } catch (e) {}
+  st.busy = true; st.live = { stream, run: true }; st.batch = [];
+  $("batchSec").hidden = true; $("videoSec").hidden = true; $("liveStop").hidden = false; $("liveBadge").hidden = false;
+  document.querySelectorAll(".samples .sbtn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
+  let last = null;
+  while (st.live && st.live.run) {
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw) { await sleep(100); continue; }
+    const s = Math.min(1, 960 / Math.max(vw, vh)); cv.width = Math.round(vw * s); cv.height = Math.round(vh * s);
+    g.drawImage(v, 0, 0, cv.width, cv.height);
+    const im = { canvas: cv, W0: vw, H0: vh, s, w: cv.width, h: cv.height };
+    let r; try { r = await C.detect(run, pixels(im), { conf: MIN_CONF, maxSize: 640, origW: vw, origH: vh }); } catch (e) { console.error(e); break; }
+    if (!st.live || !st.live.run) { last = { im, r }; break; }
+    const keep = shown(r.boxes); draw(im, keep);
+    renderPanel(keep, `Trực tiếp · khoảng ${fmt(1000 / Math.max(1, r.ms), 1)} khung/giây · ảnh ${r.size} · ngưỡng ${fmt(st.conf)}`);
+    $("caption").textContent = "Camera trực tiếp — bấm “Dừng camera” để giữ khung hình hiện tại";
+    last = { im, r };
+  }
+  stream.getTracks().forEach((t) => t.stop());
+  st.live = null; st.busy = false; $("liveStop").hidden = true; $("liveBadge").hidden = true;
+  if (last) {
+    const c2 = document.createElement("canvas"); c2.width = last.im.w; c2.height = last.im.h; c2.getContext("2d").drawImage(last.im.canvas, 0, 0);
+    st.cur = { kind: "photo", im: { ...last.im, canvas: c2 }, name: "Khung hình từ camera", note: `${last.im.W0}×${last.im.H0}`, raw: last.r.boxes, size: last.r.size, passes: 1, ms: last.r.ms };
+    show();
+  }
+}
+$("bLive").addEventListener("click", startLive);
+$("liveStop").addEventListener("click", () => { if (st.live) st.live.run = false; });
+
+(async () => {
+  try { st.pre = await (await fetch("samples/precomputed.json")).json(); } catch (e) { st.pre = null; }
+  await openSample(0);
+  loadModel();
+})();
+}
+</script>
+</body></html>
