@@ -160,22 +160,26 @@
     }
     let d = parts;
     if (n > 1 && d.length) d = suppressContained(nms(d, iou, true, 10000));
+    d = filterBoxes(d, w, h);
+    onProgress(1);
+    return { boxes: d, passes: n, ms: Date.now() - t0, size: sz };
+  }
+  // Bỏ khung bất thường như App.py: quá to (> 35% ảnh), quá dẹt (tỉ lệ > 5), quá nhỏ
+  function filterBoxes(d, w, h) {
     const minSide = Math.max(4, 0.008 * Math.max(w, h));
-    d = d.filter((b) => {
+    return d.filter((b) => {
       const bw = b[2] - b[0], bh = b[3] - b[1];
       if ((bw * bh) / (w * h) * 100 > 35) return false;
       if (bh > 0 && bw / bh > 5) return false;
       if (bw > 0 && bh / bw > 5) return false;
       return Math.max(bw, bh) >= minSide;
     }).sort((a, b) => b[4] - a[4]);
-    onProgress(1);
-    return { boxes: d, passes: n, ms: Date.now() - t0, size: sz };
   }
   function summarize(boxes) {
     const counts = CLASSES.map(() => 0);
     for (const b of boxes) counts[b[5]]++;
     return { total: boxes.length, counts, level: level(boxes.length) };
   }
-  const api = { CLASSES, LEVELS, level, autoSize, letterbox, decode, nms, detect, summarize, TILE_MAX_SIDE };
+  const api = { CLASSES, LEVELS, level, autoSize, letterbox, decode, nms, detect, summarize, filterBoxes, TILE_MAX_SIDE };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.RacCore = api;
 })(typeof self !== "undefined" ? self : this);

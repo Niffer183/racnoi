@@ -44,7 +44,12 @@ button{font:inherit;color:inherit}
 .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3}
 .ibtn{border:0;background:#000000a0;color:#fff;border-radius:999px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ibtn svg{width:16px;height:16px}
+.ibtn{white-space:nowrap}
+@media(max-width:480px){#lblTxt{display:none}.ibtn{padding:0 10px}.vband em{white-space:normal;max-width:34%;font-size:11.5px}.vband .vt b{font-size:16px}}
 .livestop{background:#dc2626}
+.rec[aria-pressed=true]{background:#dc2626;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{background:#7f1d1d}}
+@media(prefers-reduced-motion:reduce){.rec[aria-pressed=true]{animation:none}}
 .overlay{position:absolute;inset:0;background:#06100fd0;color:#eaf6f3;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;z-index:4}
 .overlay p{margin:0;font-weight:600;font-size:15px;max-width:30ch}
 .ring{width:64px;height:64px}
@@ -175,7 +180,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="photo" id="stage">
       <canvas id="cv" width="1200" height="896" aria-label="Ảnh đã khoanh vùng rác"></canvas>
       <div class="tools">
-        <button class="ibtn livestop" id="liveStop" type="button" hidden>■ Dừng camera</button>
+        <button class="ibtn rec" id="recBtn" type="button" hidden aria-pressed="false" title="Quay video kết quả (hình camera kèm khung rác)">● Quay</button>
+        <button class="ibtn livestop" id="liveStop" type="button" hidden>✕ Tắt camera</button>
         <button class="ibtn" id="lblBtn" type="button" aria-pressed="true" title="Ẩn hoặc hiện tên loại rác trên ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h7"/></svg><span id="lblTxt">Ẩn nhãn</span></button>
       </div>
       <div class="overlay" id="busy" hidden>
@@ -302,6 +308,9 @@ async function loadModel() {
     // glue của onnxruntime để đuôi .js: máy chủ nào (kể cả WebView Android) cũng trả đúng kiểu JavaScript
     ort.env.wasm.wasmPaths = { mjs: base + "ort-glue.js", wasm: base + "ort-wasm-simd-threaded.wasm" };
     ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    // Chạy mô hình trong luồng riêng (worker) để giao diện và camera không bị đứng hình khi AI đang tính.
+    // Trang trong Claude giữ cách chạy cũ cho chắc chắn.
+    ort.env.wasm.proxy = !window.claude && typeof Worker !== "undefined";
     const man = await (await fetch("model/weights.json")).json();
     let graph = await cacheGet(man.version + ":graph"), packed = await cacheGet(man.version + ":w");
     if (!graph || !packed) {
@@ -350,9 +359,15 @@ const shown = (boxes) => boxes.filter((b) => b[4] >= st.conf - 1e-9);
 function draw(im, boxes) {
   const cv = $("cv"), g = cv.getContext("2d");
   cv.width = im.w; cv.height = im.h; g.drawImage(im.canvas, 0, 0);
-  const k = im.w / Math.max(280, cv.clientWidth || $("stage").clientWidth || 600), lw = Math.max(1.5, 2.4 * k), fs = Math.round(Math.max(10, 12.5 * k));
-  const vis = st.focus == null ? boxes : boxes.filter((b) => b[5] === st.focus);
-  if (st.focus != null) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, im.w, im.h); for (const b of vis) g.drawImage(im.canvas, b[0], b[1], b[2] - b[0], b[3] - b[1], b[0], b[1], b[2] - b[0], b[3] - b[1]); }
+  drawBoxes(g, im.canvas, im.w, im.h, boxes, 1);
+  cv.setAttribute("aria-label", `Ảnh đã khoanh ${boxes.length} vật thể rác`);
+}
+// Vẽ khung lên ngữ cảnh g; src là ảnh nền (để làm sáng vùng đang lọc); sc là hệ số đổi toạ độ khung → toạ độ canvas
+function drawBoxes(g, src, W, H, boxes, sc) {
+  const cv = $("cv");
+  const k = W / Math.max(280, cv.clientWidth || $("stage").clientWidth || 600), lw = Math.max(1.5, 2.4 * k), fs = Math.round(Math.max(10, 12.5 * k));
+  const vis = (st.focus == null ? boxes : boxes.filter((b) => b[5] === st.focus)).map((b) => [b[0] * sc, b[1] * sc, b[2] * sc, b[3] * sc, b[4], b[5]]);
+  if (st.focus != null) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, W, H); for (const b of vis) g.drawImage(src, b[0] / sc, b[1] / sc, (b[2] - b[0]) / sc, (b[3] - b[1]) / sc, b[0], b[1], b[2] - b[0], b[3] - b[1]); }
   g.font = `600 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
   for (const b of [...vis].reverse()) {
     const c = C.CLASSES[b[5]], [x1, y1, x2, y2] = b, r = Math.min(6 * k, (x2 - x1) / 4, (y2 - y1) / 4);
@@ -361,11 +376,10 @@ function draw(im, boxes) {
     if (!st.labels) continue;
     const t = c.vi + " " + Math.round(b[4] * 100) + "%", tw = g.measureText(t).width + fs * 0.7, th = fs * 1.4;
     let ty = y1 - th - lw / 2; if (ty < 0) ty = y1 + lw / 2;
-    let tx = Math.min(x1 - lw / 2, im.w - tw); if (tx < 0) tx = 0;
+    let tx = Math.min(x1 - lw / 2, W - tw); if (tx < 0) tx = 0;
     g.fillStyle = c.color; g.beginPath(); g.roundRect ? g.roundRect(tx, ty, tw, th, th / 3) : g.rect(tx, ty, tw, th); g.fill();
     g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.35, ty + fs * 0.2);
   }
-  cv.setAttribute("aria-label", `Ảnh đã khoanh ${boxes.length} vật thể rác`);
 }
 function gaugePos(n) { // vị trí mũi tên trên thang 4 nấc
   if (n <= 0) return 12.5;
@@ -559,7 +573,7 @@ $("saveCsv").addEventListener("click", () => {
 /* ---------- Điều khiển ---------- */
 function seg(id, key, after) {
   $(id).addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b || st.busy) return;
+    const b = e.target.closest("button"); if (!b || (st.busy && !(st.live && key === "conf"))) return;
     $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     st[key] = +b.dataset.v; after();
   });
@@ -579,40 +593,114 @@ $("inVid").addEventListener("change", (e) => { openVideo(e.target.files[0]); e.t
 /* ---------- Camera trực tiếp (chỉ có khi chạy độc lập hoặc trong APK; trang trong Claude không dùng được camera) ---------- */
 if (!window.claude && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("bLive").hidden = false; $("actions").style.setProperty("--n", 4); }
 else $("actions").style.setProperty("--n", 3);
+// Letterbox thẳng từ khung camera bằng drawImage (GPU thu nhỏ), nhanh hơn nhiều so với làm bằng JavaScript
+function lbFromVideo(v, vw, vh, sz, dc, dg) {
+  const r = Math.min(sz / vh, sz / vw), nw = Math.max(1, Math.round(vw * r)), nh = Math.max(1, Math.round(vh * r));
+  const dw = ((sz - nw) % 32) / 2, dh = ((sz - nh) % 32) / 2;
+  const top = Math.round(dh - 0.1), left = Math.round(dw - 0.1), W = nw + left + Math.round(dw + 0.1), H = nh + top + Math.round(dh + 0.1);
+  if (dc.width !== W || dc.height !== H) { dc.width = W; dc.height = H; }
+  dg.fillStyle = "rgb(114,114,114)"; dg.fillRect(0, 0, W, H); dg.drawImage(v, left, top, nw, nh);
+  const px = dg.getImageData(0, 0, W, H).data, plane = W * H, t = new Float32Array(3 * plane);
+  for (let i = 0, j = 0; i < plane; i++, j += 4) { t[i] = px[j] / 255; t[plane + i] = px[j + 1] / 255; t[2 * plane + i] = px[j + 2] / 255; }
+  return { tensor: t, W, H, r, left, top };
+}
+const LIVE_SIZE = { 640: 320, 960: 480, 1280: 640 };
+function recLabel() {
+  const L = st.live, b = $("recBtn");
+  if (!L || !L.rec) { b.textContent = "● Quay"; b.setAttribute("aria-pressed", "false"); return; }
+  const sec = Math.floor((Date.now() - L.recT0) / 1000);
+  b.textContent = `■ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; b.setAttribute("aria-pressed", "true");
+}
+function toggleRec() {
+  const L = st.live; if (!L) return;
+  if (L.rec) { L.rec.stop(); return; }
+  const cv = $("cv");
+  if (!window.MediaRecorder || !cv.captureStream) { toast("Thiết bị này không hỗ trợ quay video kết quả."); return; }
+  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+  let rec;
+  try { rec = new MediaRecorder(cv.captureStream(24), type ? { mimeType: type, videoBitsPerSecond: 2500000 } : {}); }
+  catch (e) { toast("Không quay được: " + (e.message || e)); return; }
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    if (st.live) { st.live.rec = null; recLabel(); }
+    const mt = rec.mimeType || type || "video/webm", blob = new Blob(chunks, { type: mt });
+    if (blob.size) saveFile(`racnoi_truc_tiep_${stamp()}.${mt.includes("mp4") ? "mp4" : "webm"}`, blob);
+  };
+  rec.start(1000); L.rec = rec; L.recT0 = Date.now(); recLabel();
+}
 async function startLive() {
   if (!needModel() || st.busy) return;
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false }); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false }); }
   catch (e) { toast("Không mở được camera: " + (e.message || e.name)); return; }
   const v = document.createElement("video"); v.playsInline = true; v.muted = true; v.srcObject = stream;
   try { await v.play(); } catch (e) {}
-  st.busy = true; st.live = { stream, run: true }; st.focus = null; resetExtra(); setSamplePressed(-1);
-  $("liveStop").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
-  const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
-  let last = null;
-  while (st.live && st.live.run) {
+  const L = { stream, v, run: true, boxes: [], vw: 0, vh: 0, s: 1, ms: 0, n: 0, t0: performance.now(), lastPanel: 0, rec: null };
+  st.busy = true; st.live = L; st.focus = null; resetExtra(); setSamplePressed(-1);
+  $("liveStop").hidden = false; $("recBtn").hidden = !(window.MediaRecorder && $("cv").captureStream); recLabel();
+  $("caption").textContent = "Camera trực tiếp · bấm “Quay” để ghi lại video kết quả, “Tắt camera” để giữ khung hình này";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const cv = $("cv"), g = cv.getContext("2d"), sz = LIVE_SIZE[st.res] || 480;
+  // Vòng vẽ: chạy theo tốc độ màn hình, luôn hiện hình camera mới nhất + khung rác của lần nhận dạng gần nhất
+  let lastSec = -1;
+  const frame = () => {
+    if (!L.run) return;
     const vw = v.videoWidth, vh = v.videoHeight;
-    if (!vw) { await sleep(100); continue; }
-    const s = Math.min(1, 960 / Math.max(vw, vh)); cv.width = Math.round(vw * s); cv.height = Math.round(vh * s);
-    g.drawImage(v, 0, 0, cv.width, cv.height);
-    const im = { canvas: cv, W0: vw, H0: vh, s, w: cv.width, h: cv.height };
-    let r; try { r = await C.detect(run, pixels(im), { conf: MIN_CONF, maxSize: 640, origW: vw, origH: vh }); } catch (e) { console.error(e); break; }
-    if (!st.live || !st.live.run) { last = { im, r }; break; }
-    const keep = shown(r.boxes); draw(im, keep);
-    renderPanel(keep, `Trực tiếp · ảnh ${r.size} · độ nhạy ${fmt(st.conf)}`, null, `● trực tiếp · ${fmt(1000 / Math.max(1, r.ms), 1)} khung/giây`);
-    $("caption").textContent = "Camera trực tiếp — bấm “Dừng camera” để giữ khung hình này";
-    last = { im, r };
+    if (vw) {
+      const s = Math.min(1, 960 / Math.max(vw, vh)), w = Math.round(vw * s), h = Math.round(vh * s);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      L.s = s; g.drawImage(v, 0, 0, w, h);
+      drawBoxes(g, v, w, h, shown(L.boxes), s);
+    }
+    if (L.rec) { const sec = Math.floor((Date.now() - L.recT0) / 1000); if (sec !== lastSec) { lastSec = sec; recLabel(); } }
+    L.raf = requestAnimationFrame(frame);
+  };
+  L.raf = requestAnimationFrame(frame);
+  // Vòng nhận dạng: chạy song song, xong lượt này thì lấy khung mới nhất cho lượt sau
+  const dc = document.createElement("canvas"), dg = dc.getContext("2d", { willReadFrequently: true });
+  L.done = (async () => {
+    while (L.run) {
+      const vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw) { await sleep(60); continue; }
+      const t0 = performance.now();
+      try {
+        const lb = lbFromVideo(v, vw, vh, sz, dc, dg);
+        const r = await st.sess.run({ images: new ort.Tensor("float32", lb.tensor, [1, 3, lb.H, lb.W]) });
+        const o = r.output0;
+        L.boxes = C.filterBoxes(C.decode(o.data, o.dims, lb, MIN_CONF, 0.5, vw, vh), vw, vh);
+        L.vw = vw; L.vh = vh; L.size = Math.max(lb.W, lb.H);
+      } catch (e) { console.error(e); toast("Lỗi nhận dạng: " + (e.message || e)); break; }
+      L.ms = 0.7 * (L.ms || performance.now() - t0) + 0.3 * (performance.now() - t0); L.n++;
+      const now = performance.now();
+      if (now - L.lastPanel > 500) {
+        L.lastPanel = now;
+        renderPanel(shown(L.boxes), `Trực tiếp · AI nhận dạng ở ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, null, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
+      }
+      await sleep(ort.env.wasm.proxy ? 0 : 30); // khi không có luồng riêng, chừa thời gian cho màn hình vẽ
+    }
+  })();
+}
+async function stopLive() {
+  const L = st.live; if (!L) return;
+  L.run = false; cancelAnimationFrame(L.raf);
+  if (L.rec) L.rec.stop();
+  try { await L.done; } catch (e) {}
+  // giữ khung hình cuối làm ảnh kết quả (lưu ảnh, xuất CSV được)
+  const v = L.v, vw = v.videoWidth, vh = v.videoHeight;
+  if (vw) {
+    const s = Math.min(1, 960 / Math.max(vw, vh)), c2 = document.createElement("canvas");
+    c2.width = Math.round(vw * s); c2.height = Math.round(vh * s); c2.getContext("2d").drawImage(v, 0, 0, c2.width, c2.height);
+    const raw = L.boxes.map((b) => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4], b[5]]);
+    st.cur = { kind: "photo", im: { canvas: c2, W0: vw, H0: vh, s, w: c2.width, h: c2.height }, name: "Khung hình từ camera", note: `${vw}×${vh}`, raw, size: L.size || 0, passes: 1, ms: L.ms || 0 };
   }
-  stream.getTracks().forEach((t) => t.stop());
-  st.live = null; st.busy = false; $("liveStop").hidden = true;
-  if (last) {
-    const c2 = document.createElement("canvas"); c2.width = last.im.w; c2.height = last.im.h; c2.getContext("2d").drawImage(last.im.canvas, 0, 0);
-    st.cur = { kind: "photo", im: { ...last.im, canvas: c2 }, name: "Khung hình từ camera", note: `${last.im.W0}×${last.im.H0}`, raw: last.r.boxes, size: last.r.size, passes: 1, ms: last.r.ms };
-    show();
-  }
+  L.stream.getTracks().forEach((t) => t.stop());
+  st.live = null; st.busy = false; $("liveStop").hidden = true; $("recBtn").hidden = true;
+  if (st.cur && st.cur.name === "Khung hình từ camera") show();
 }
 $("bLive").addEventListener("click", startLive);
-$("liveStop").addEventListener("click", () => { if (st.live) st.live.run = false; });
+$("liveStop").addEventListener("click", stopLive);
+$("recBtn").addEventListener("click", toggleRec);
 
 (async () => {
   try { st.pre = await (await fetch("samples/precomputed.json")).json(); } catch (e) { st.pre = null; }
