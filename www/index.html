@@ -242,6 +242,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         </div>
       </div>
       <label class="tog"><input type="checkbox" id="deep"><div><b>Quét kỹ</b><span>Chia ảnh thành nhiều ô để thấy rác nhỏ, ở xa. Lâu hơn khoảng 10 lần.</span></div></label>
+      <label class="tog"><input type="checkbox" id="cluster"><div><b>Khung cụm rác</b><span>Vẽ một khung đỏ bao trọn tất cả rác tìm được khi có từ 2 vật thể trở lên (giống bản web App.py).</span></div></label>
       <details class="more"><summary>Nâng cao</summary>
         <span class="lab">Độ phân giải phân tích</span>
         <div class="seg" id="segRes"><button data-v="640" aria-pressed="false">Nhanh<small>640</small></button><button data-v="960" aria-pressed="true">Chuẩn<small>960</small></button><button data-v="1280" aria-pressed="false">Chi tiết<small>1280</small></button></div>
@@ -298,7 +299,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem("racnoi." + k, v); } catch (e) {} },
 };
 const st = {
-  sess: null, conf: 0.3, res: 960, deep: false, cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true, live: null, vp: null,
+  sess: null, conf: 0.3, res: 960, deep: false, cluster: LS.get("cluster", "0") === "1", cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true, live: null, vp: null,
   eng: { kind: "", label: "", threads: 1, note: "" }, backend: LS.get("backend", "auto"),
   edge: { on: !IN_CLAUDE && LS.get("where", "phone") === "edge", url: LS.get("edge", ""), base: "", ok: false, info: null },
 };
@@ -549,6 +550,23 @@ function drawBoxes(g, src, W, H, boxes, sc) {
     g.fillStyle = c.color; g.beginPath(); g.roundRect ? g.roundRect(tx, ty, tw, th, th / 3) : g.rect(tx, ty, tw, th); g.fill();
     g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.35, ty + fs * 0.2);
   }
+  if (st.cluster && vis.length > 1) drawCluster(g, W, H, vis, k);
+}
+// Khung cụm rác (như App.py): một khung đỏ bao trọn tất cả vật thể đang hiện, nới rộng một chút
+function drawCluster(g, W, H, vis, k) {
+  const pad = 8 * k, lw = Math.max(2.5, 3.4 * k);
+  const x1 = Math.max(0, Math.min(...vis.map((b) => b[0])) - pad), y1 = Math.max(0, Math.min(...vis.map((b) => b[1])) - pad);
+  const x2 = Math.min(W, Math.max(...vis.map((b) => b[2])) + pad), y2 = Math.min(H, Math.max(...vis.map((b) => b[3])) + pad);
+  g.save();
+  g.lineWidth = lw; g.strokeStyle = "#ef1c1c"; g.strokeRect(x1 + lw / 2, y1 + lw / 2, x2 - x1 - lw, y2 - y1 - lw);
+  const t = `Cụm rác tập trung · ${vis.length} vật thể`, fs = Math.round(Math.max(11, 13.5 * k));
+  g.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
+  const tw = g.measureText(t).width + fs * 0.8, th = fs * 1.5;
+  let ty = y1 - th; if (ty < 0) ty = Math.min(H - th, y2); // không đủ chỗ phía trên thì ghi ngay dưới khung
+  let tx = Math.min(x1, W - tw); if (tx < 0) tx = 0;
+  g.fillStyle = "#ef1c1c"; g.fillRect(tx, ty, tw, th);
+  g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.4, ty + fs * 0.25);
+  g.restore();
 }
 function gaugePos(n) { // vị trí mũi tên trên thang 4 nấc
   if (n <= 0) return 12.5;
@@ -904,6 +922,8 @@ function refreshView() { if (st.live || st.vp) return; if (st.cur && st.cur.kind
 seg("segConf", "conf", refreshView);
 const rerun = () => { if (!st.cur) return; if (st.cur.kind === "sample") openSample(st.cur.idx); else if (st.cur.kind === "video") toast("Cài đặt mới áp dụng khi phát lại video."); else if (needModel()) redo(); };
 seg("segRes", "res", rerun);
+$("cluster").checked = st.cluster;
+$("cluster").addEventListener("change", (e) => { st.cluster = e.target.checked; LS.set("cluster", st.cluster ? "1" : "0"); refreshView(); });
 $("deep").addEventListener("change", (e) => { if (st.busy) { e.target.checked = st.deep; return; } st.deep = e.target.checked; rerun(); });
 const resetExtra = () => { $("batchSec").hidden = true; $("videoSec").hidden = true; st.batch = []; };
 $("s0").addEventListener("click", () => { resetExtra(); openSample(0); });
