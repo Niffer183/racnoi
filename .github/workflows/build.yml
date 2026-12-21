@@ -32,12 +32,15 @@ jobs:
       - name: Tạo dự án Android
         run: npx cap add android
 
-      - name: Biểu tượng và quyền camera
+      - name: Biểu tượng, quyền camera, cho phép kết nối thiết bị biên
         run: |
           cp -r android-assets/res/* android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
           grep -q "permission.CAMERA" $M
+          # cho phép gọi thiết bị biên (Raspberry Pi) qua http trong mạng Wi-Fi nội bộ
+          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $M
+          grep -q 'usesCleartextTraffic="true"' $M
           cat $M
 
       - name: Đồng bộ mã web vào APK

@@ -3,6 +3,7 @@
   "appName": "Rác Nổi",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#0b3a35"
+    "backgroundColor": "#0b3a35",
+    "allowMixedContent": true
   }
 }

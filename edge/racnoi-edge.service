@@ -1,0 +1,16 @@
+[Unit]
+Description=Rac Noi - thiet bi bien (YOLO26s phat hien rac noi)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/racnoi/edge
+ExecStart=/home/pi/racnoi/edge/venv/bin/python /home/pi/racnoi/edge/racnoi_edge.py --port 8765
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

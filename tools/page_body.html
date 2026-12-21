@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b3a35">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" crossorigin>
 <style>
 /* VOICE everyday field tool: friendly, clear, quick to read outdoors
    IDEA a pocket camera app for checking canals: shoot, see the verdict on the photo, read the tally
@@ -165,6 +165,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 }
 @media(min-width:861px){.act.shoot .disc{display:contents}.act.shoot .disc svg{color:#fff}}
 @media(max-width:400px){.brand p{display:none}}
+.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.edgeRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.edgeRow input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:inherit;font-size:15px;width:100%}
+.edgeRow input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.edgeRow .btn2{padding:0 16px}
+.hint.ok{color:light-dark(#15803d,#4ade80)}.hint.err{color:light-dark(#b91c1c,#f87171)}
+.vprog{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d1a18;color:#eaf6f3;font-size:12.5px;font-variant-numeric:tabular-nums}
+.vbar{flex:1;height:8px;border-radius:9px;background:#ffffff26;overflow:hidden;cursor:pointer;touch-action:none}
+.vbar i{display:block;height:100%;width:0;background:var(--act)}
+.vacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.vacts .btn2{padding:0 16px}
+.timeline i.nod{background:var(--line)!important}
 </style>
 
 <header class="top pad">
@@ -182,6 +194,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <canvas id="cv" width="1200" height="896" aria-label="Ảnh đã khoanh vùng rác"></canvas>
       <div class="tools">
         <button class="ibtn rec" id="recBtn" type="button" hidden aria-pressed="false" title="Quay video kết quả (hình camera kèm khung rác)">● Quay</button>
+        <button class="ibtn" id="vPlay" type="button" hidden>⏸ Tạm dừng</button>
         <button class="ibtn livestop" id="liveStop" type="button" hidden>✕ Tắt camera</button>
         <button class="ibtn" id="lblBtn" type="button" aria-pressed="true" title="Ẩn hoặc hiện tên loại rác trên ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h7"/></svg><span id="lblTxt">Ẩn nhãn</span></button>
       </div>
@@ -189,6 +202,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="bgc" cx="32" cy="32" r="26"/><circle class="fgc" id="ringFg" cx="32" cy="32" r="26" stroke-dasharray="163.4" stroke-dashoffset="120" transform="rotate(-90 32 32)"/></svg>
         <p id="busyText">AI đang tìm rác…</p>
       </div>
+      <div class="vprog" id="vprog" hidden><div class="vbar" id="vbar" role="slider" aria-label="Vị trí trong video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="vfill"></i></div><span id="vtime">0:00 / 0:00</span></div>
       <div class="vband" id="vband"><strong id="count">0</strong><div class="vt"><b id="lvPill">Đang xem</b><span>vật thể rác được tìm thấy</span></div><em id="onMeta"></em></div>
     </div>
     <div class="sub"><span id="caption"><b>Ảnh mẫu 1</b> · kênh rạch rác dày đặc</span>
@@ -220,9 +234,22 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <h3>Tùy chỉnh</h3>
       <div><span class="lab">Độ nhạy của AI</span>
         <div class="seg" id="segConf"><button data-v="0.2" aria-pressed="false">Tìm nhiều<small>có thể nhầm</small></button><button data-v="0.3" aria-pressed="true">Cân bằng<small>khuyên dùng</small></button><button data-v="0.5" aria-pressed="false">Chắc chắn<small>ít nhầm</small></button></div></div>
+      <div id="whereBox" hidden><span class="lab">Nơi chạy AI</span>
+        <div class="seg s2" id="segWhere"><button data-v="phone" aria-pressed="true">Điện thoại<small id="engSmall">đang tải…</small></button><button data-v="edge" aria-pressed="false">Thiết bị biên<small id="edgeSmall">Raspberry Pi qua Wi-Fi</small></button></div>
+        <div id="edgeBox" hidden>
+          <div class="edgeRow"><input id="edgeAddr" type="text" inputmode="url" placeholder="Ví dụ 192.168.1.50:8765" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Địa chỉ thiết bị biên"><button class="btn2 main" id="edgeGo" type="button">Kết nối</button></div>
+          <p class="hint" id="edgeStatus" role="status">Nhập địa chỉ hiện trên màn hình Raspberry Pi khi chạy racnoi_edge.py.</p>
+        </div>
+      </div>
       <label class="tog"><input type="checkbox" id="deep"><div><b>Quét kỹ</b><span>Chia ảnh thành nhiều ô để thấy rác nhỏ, ở xa. Lâu hơn khoảng 10 lần.</span></div></label>
-      <details class="more"><summary>Độ phân giải phân tích</summary>
+      <details class="more"><summary>Nâng cao</summary>
+        <span class="lab">Độ phân giải phân tích</span>
         <div class="seg" id="segRes"><button data-v="640" aria-pressed="false">Nhanh<small>640</small></button><button data-v="960" aria-pressed="true">Chuẩn<small>960</small></button><button data-v="1280" aria-pressed="false">Chi tiết<small>1280</small></button></div>
+        <p class="hint">Video và camera trực tiếp dùng ảnh nhỏ hơn: 320 / 480 / 640.</p>
+        <div id="engBox"><span class="lab" style="margin-top:12px">Bộ chạy AI trên điện thoại</span>
+          <div class="seg" id="segEng"><button data-v="auto" aria-pressed="true">Tự động<small>GPU nếu được</small></button><button data-v="cpu" aria-pressed="false">CPU<small>WebAssembly</small></button><button data-v="gpu" aria-pressed="false">GPU<small>WebGPU</small></button></div>
+          <p class="hint" id="engInfo"></p>
+        </div>
       </details>
       <div class="two">
         <button class="btn2 main" id="saveImg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Lưu ảnh</button>
@@ -242,18 +269,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <section class="wrap pad sec" id="videoSec" hidden>
   <h2>Video: số rác theo thời gian</h2>
   <div class="tiles" id="vTiles"></div>
-  <div class="card"><h3>Số vật thể ở từng khung hình</h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0 giây</span><span id="tlEnd"></span></div></div>
+  <div class="card"><h3>Số vật thể trong suốt video <small>cột cao nhất trong mỗi khoảng</small></h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0:00</span><span id="tlEnd"></span></div>
+    <div class="vacts"><button class="btn2" id="vReplay" type="button">▶ Xem lại cả video có khung rác</button><button class="btn2 main" id="vSave" type="button">● Lưu video kết quả</button></div>
+  </div>
 </section>
 
 <footer class="foot pad">
   <div class="wrap">
-    <p><b>Về mô hình:</b> YOLO26s nhận 6 loại rác, huấn luyện trên 3.186 ảnh; mAP50 = 0,478 trên tập kiểm thử độc lập. Ảnh và video được xử lý ngay trên thiết bị, không gửi đi đâu.</p>
+    <p><b>Về mô hình:</b> YOLO26s nhận 6 loại rác, huấn luyện trên 3.186 ảnh; mAP50 = 0,478 trên tập kiểm thử độc lập. Ảnh và video được xử lý ngay trên điện thoại, không gửi đi đâu; chỉ khi bạn bật <i>Thiết bị biên</i>, ảnh mới được gửi tới thiết bị đó trong mạng Wi-Fi của bạn.</p>
     <p>Lần đầu cần tải khoảng 31 MB; những lần sau dùng bản đã lưu trên máy.</p>
   </div>
 </footer>
 
 <script src="core.js"></script>
-<script src="ort.wasm.min.js"></script>
 <script>
 {
 const C = window.RacCore, $ = (id) => document.getElementById(id);
@@ -263,19 +291,47 @@ const SAMPLES = [
 ];
 const MIN_CONF = 0.2;
 const SHORT = { clean: "Sạch", low: "Nhẹ", medium: "Trung bình", high: "Nặng" };
-const st = { sess: null, conf: 0.3, res: 960, deep: false, cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true };
+const IN_CLAUDE = !!window.claude;
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("racnoi." + k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("racnoi." + k, v); } catch (e) {} },
+};
+const st = {
+  sess: null, conf: 0.3, res: 960, deep: false, cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true, live: null, vp: null,
+  eng: { kind: "", label: "", threads: 1, note: "" }, backend: LS.get("backend", "auto"),
+  edge: { on: !IN_CLAUDE && LS.get("where", "phone") === "edge", url: LS.get("edge", ""), base: "", ok: false, info: null },
+};
 const fmt = (x, d = 2) => x.toFixed(d).replace(".", ",");
+const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const short = (n) => (n.length > 30 ? n.slice(0, 14) + "…" + n.slice(-12) : n);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+const LIVE_SIZE = { 640: 320, 960: 480, 1280: 640 };
 let toastT;
-function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 4200); }
 function setChip(t, cls) { $("chipText").textContent = t; $("chip").className = "chip " + (cls || ""); }
 function busy(on, text, p) {
   $("busy").hidden = !on; if (text) $("busyText").textContent = text;
   const fg = $("ringFg"), L = 163.4;
   if (p == null) { fg.classList.add("spinning"); fg.style.strokeDashoffset = L * 0.72; }
   else { fg.classList.remove("spinning"); fg.style.strokeDashoffset = L * (1 - Math.max(0.04, Math.min(1, p))); }
+}
+const useEdge = () => st.edge.on && st.edge.ok;
+const whereLbl = (w) => (w === "edge" ? "thiết bị biên" : w === "gpu" ? "GPU điện thoại" : "CPU điện thoại");
+
+/* ---------- Đa luồng: trình duyệt chỉ cho WebAssembly chạy nhiều luồng khi trang được "cách ly" (COOP/COEP).
+   GitHub Pages không đặt được các tiêu đề này nên service worker nhỏ coi-sw.js thêm vào; cần tải lại trang một lần. ---------- */
+async function ensureIsolation() {
+  if (self.crossOriginIsolated || IN_CLAUDE || NATIVE || !window.isSecureContext || !("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register("coi-sw.js");
+    if (navigator.serviceWorker.controller || sessionStorage.getItem("racnoi.coi")) return; // trình duyệt không hỗ trợ: chạy 1 luồng
+    sessionStorage.setItem("racnoi.coi", "1");
+    const sw = reg.installing || reg.waiting || reg.active; if (!sw) return;
+    await new Promise((res) => { if (sw.state === "activated") return res(); sw.addEventListener("statechange", () => sw.state === "activated" && res()); setTimeout(res, 4000); });
+    location.reload(); await new Promise(() => {});
+  } catch (e) { console.warn("coi", e); }
 }
 
 /* ---------- Nạp mô hình (trọng số float16 → float32), lưu đệm trong IndexedDB ---------- */
@@ -302,17 +358,42 @@ function rebuild(man, packed) {
   }
   return out;
 }
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("không tải được " + src)); document.head.appendChild(s); }); }
+async function gpuAdapter() {
+  if (!navigator.gpu) return null;
+  try {
+    const a = await Promise.race([navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), sleep(3000).then(() => null)]);
+    // bỏ qua GPU giả lập bằng phần mềm (chậm hơn CPU)
+    if (!a || a.isFallbackAdapter || (a.info && a.info.isFallbackAdapter)) return null;
+    return a;
+  } catch (e) { return null; }
+}
+// Kiểm tra GPU cho kết quả đúng: chạy ảnh mẫu 1 ở 960, so với kết quả tính sẵn bằng CPU
+async function checkGpu() {
+  const key = SAMPLES[0].url.split("/").pop(), ref = st.pre && st.pre[key] && st.pre[key].fast;
+  const im = await decode(SAMPLES[0].url), t0 = performance.now();
+  const r = await C.detect(run, pixels(im), { conf: MIN_CONF, maxSize: 960, origW: im.W0, origH: im.H0 });
+  const ms = performance.now() - t0;
+  if (!ref) return { ok: r.boxes.length < 200, ms };
+  let hit = 0;
+  for (const b of ref.boxes) if (r.boxes.some((g) => g[5] === b[5] && iou(g, b) > 0.8)) hit++;
+  return { ok: Math.abs(r.boxes.length - ref.boxes.length) <= 2 && hit >= 0.8 * ref.boxes.length, ms, got: r.boxes.length, want: ref.boxes.length };
+}
+function iou(a, b) { const iw = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), ih = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (iw <= 0 || ih <= 0) return 0; const i = iw * ih; return i / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - i); }
 async function loadModel() {
   try {
-    if (!window.ort) throw new Error("không tải được bộ chạy onnxruntime");
     const base = new URL("./", location.href).href;
-    // glue của onnxruntime để đuôi .js: máy chủ nào (kể cả WebView Android) cũng trả đúng kiểu JavaScript
-    ort.env.wasm.wasmPaths = { mjs: base + "ort-glue.js", wasm: base + "ort-wasm-simd-threaded.wasm" };
-    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
-    // Chạy mô hình trong luồng riêng (worker) để giao diện và camera không bị đứng hình khi AI đang tính.
-    // Trang trong Claude giữ cách chạy cũ cho chắc chắn.
-    ort.env.wasm.proxy = !window.claude && typeof Worker !== "undefined";
     const man = await (await fetch("model/weights.json")).json();
+    // GPU (WebGPU) nếu máy hỗ trợ và chưa từng hỏng; nếu không thì CPU (WebAssembly, chạy trong luồng riêng)
+    let gpu = false;
+    if (!IN_CLAUDE && st.backend !== "cpu" && LS.get("gpuBad", "") !== man.version) { setChip("Đang kiểm tra GPU…"); gpu = !!(await gpuAdapter()); }
+    const threads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    await loadScript(gpu ? "ort.webgpu.min.js" : "ort.wasm.min.js");
+    // glue của onnxruntime để đuôi .js: máy chủ nào (kể cả WebView Android) cũng trả đúng kiểu JavaScript
+    ort.env.wasm.wasmPaths = gpu ? { mjs: base + "ort-glue-jsep.js", wasm: base + "ort-wasm-simd-threaded.jsep.wasm" } : { mjs: base + "ort-glue.js", wasm: base + "ort-wasm-simd-threaded.wasm" };
+    ort.env.wasm.numThreads = threads;
+    // Chạy mô hình CPU trong luồng riêng (worker) để giao diện và camera không đứng hình. Trang trong Claude giữ cách chạy cũ.
+    ort.env.wasm.proxy = !gpu && !IN_CLAUDE && typeof Worker !== "undefined";
     let graph = await cacheGet(man.version + ":graph"), packed = await cacheGet(man.version + ":w");
     if (!graph || !packed) {
       let got = 0; const total = man.packedBytes + 1119414;
@@ -323,21 +404,99 @@ async function loadModel() {
       packed = new Uint8Array(man.packedBytes); let o = 0; for (const b of ps) { packed.set(b, o); o += b.length; }
       cachePut(man.version + ":graph", graph); cachePut(man.version + ":w", packed);
     }
-    setChip("Đang khởi động AI…");
+    setChip(gpu ? "Đang khởi động AI trên GPU…" : "Đang khởi động AI…");
     await paint();
     const data = rebuild(man, packed);
-    st.sess = await ort.InferenceSession.create(graph, { executionProviders: ["wasm"], graphOptimizationLevel: "all", externalData: [{ path: man.externalPath, data }] });
-    setChip("AI sẵn sàng", "ok");
+    const opts = { graphOptimizationLevel: "all", externalData: [{ path: man.externalPath, data }] };
+    if (gpu) {
+      let chk = null;
+      try {
+        st.sess = await ort.InferenceSession.create(graph, { ...opts, executionProviders: ["webgpu"] });
+        st.eng = { kind: "gpu", label: "GPU", threads };
+        chk = await checkGpu();
+        if (!chk.ok) throw new Error(`kết quả GPU lệch (${chk.got} so với ${chk.want} vật thể)`);
+        const warm = await checkGpu(); // lần 2: đã dịch xong shader, đo tốc độ thật
+        if (warm.ms > 2500) throw new Error(`GPU chậm: ảnh 960 mất ${fmt(warm.ms / 1000, 1)} giây`);
+        st.eng.note = `GPU (WebGPU) · ảnh 960 mất ${fmt(warm.ms / 1000, 2)} giây (lần đầu ${fmt(chk.ms / 1000, 1)} giây)`;
+      } catch (e) {
+        // GPU lỗi hoặc cho kết quả sai: ghi nhớ rồi tải lại trang để dùng CPU (kèm luồng riêng)
+        console.warn("WebGPU", e); LS.set("gpuBad", man.version);
+        sessionStorage.setItem("racnoi.gpuMsg", "Máy này chưa chạy được AI bằng GPU (" + (e.message || e) + "), đã chuyển sang CPU.");
+        location.reload(); await new Promise(() => {});
+      }
+    } else {
+      st.sess = await ort.InferenceSession.create(graph, { ...opts, executionProviders: ["wasm"] });
+      st.eng = { kind: "cpu", label: threads > 1 ? `CPU ${threads} luồng` : "CPU", threads,
+        note: threads > 1 ? `CPU (WebAssembly) · ${threads} luồng` : `CPU (WebAssembly) · 1 luồng${NATIVE ? "" : " — trình duyệt chưa cho chạy nhiều luồng"}` };
+      if (st.backend === "gpu") st.eng.note += " · máy này không có GPU dùng được (WebGPU)";
+    }
+    refreshEngine();
   } catch (e) {
-    console.error(e); setChip("Không tải được AI", "err");
-    toast("Không tải được mô hình: " + (e.message || e) + ". Ảnh mẫu vẫn xem được.");
+    console.error(e); setChip(useEdge() ? "AI ở thiết bị biên" : "Không tải được AI", useEdge() ? "ok" : "err");
+    toast("Không tải được mô hình trên điện thoại: " + (e.message || e) + ".");
   }
+}
+function refreshEngine() {
+  $("engSmall").textContent = st.eng.label ? (st.eng.kind === "gpu" ? "GPU" : st.eng.label) : "đang tải…";
+  $("edgeSmall").textContent = st.edge.ok ? "đã kết nối" : st.edge.on ? "chưa kết nối" : "Raspberry Pi qua Wi-Fi";
+  $("engInfo").textContent = st.eng.note ? "Đang dùng: " + st.eng.note + "." : "";
+  document.querySelectorAll("#segWhere button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "edge") === st.edge.on)));
+  document.querySelectorAll("#segEng button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === st.backend)));
+  $("edgeBox").hidden = !st.edge.on;
+  if (useEdge()) setChip("AI sẵn sàng · thiết bị biên", "ok");
+  else if (st.sess) setChip("AI sẵn sàng · " + (st.eng.kind === "gpu" ? "GPU" : "CPU"), "ok");
 }
 async function run(tensor, W, H) {
   await paint();
   const r = await st.sess.run({ images: new ort.Tensor("float32", tensor, [1, 3, H, W]) });
   const o = r.output0; return { data: o.data, dims: o.dims };
 }
+
+/* ---------- Thiết bị biên (Raspberry Pi chạy edge/racnoi_edge.py trong cùng mạng Wi-Fi) ---------- */
+function edgeBase(raw) {
+  let u = (raw || "").trim(); if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+  try { const x = new URL(u); if (!x.port && x.protocol === "http:") x.port = "8765"; return x.origin; } catch (e) { return ""; }
+}
+function edgeStatus(t, cls) { const el = $("edgeStatus"); el.textContent = t; el.className = "hint" + (cls ? " " + cls : ""); }
+async function edgeFetch(path, opts = {}, ms = 8000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(st.edge.base + path, { ...opts, signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {} throw new Error("HTTP " + r.status + (m ? ": " + m : "")); }
+    return await r.json();
+  } catch (e) { if (e.name === "AbortError") throw new Error("hết thời gian chờ"); throw e; }
+  finally { clearTimeout(t); }
+}
+async function edgeConnect() {
+  const raw = $("edgeAddr").value.trim() || st.edge.url, base = edgeBase(raw);
+  if (!base) { st.edge.ok = false; edgeStatus("Nhập địa chỉ thiết bị biên, ví dụ 192.168.1.50:8765.", "err"); refreshEngine(); return false; }
+  st.edge.url = raw; st.edge.base = base; LS.set("edge", raw); $("edgeAddr").value = raw;
+  if (location.protocol === "https:" && base.startsWith("http:") && !NATIVE) {
+    st.edge.ok = false; refreshEngine();
+    edgeStatus("Trang web (https) bị trình duyệt chặn kết nối tới địa chỉ http trong mạng nhà. Hãy dùng app Rác Nổi cài từ tệp APK, hoặc mở thiết bị biên qua một địa chỉ https.", "err");
+    return false;
+  }
+  edgeStatus("Đang kết nối " + base + " …"); $("edgeGo").disabled = true;
+  try {
+    const t0 = performance.now(), info = await edgeFetch("/health", {}, 5000), ping = Math.round(performance.now() - t0);
+    if (info.app !== "racnoi-edge") throw new Error("địa chỉ này không phải thiết bị biên Rác Nổi");
+    st.edge.ok = true; st.edge.info = info;
+    const b = info.bench || {};
+    edgeStatus(`Đã kết nối: ${info.device} · ${info.backend}. Ảnh 480 ≈ ${b[480] ?? "?"} ms, ảnh 960 ≈ ${b[960] ?? "?"} ms mỗi lượt; mạng trễ ${ping} ms.`, "ok");
+  } catch (e) {
+    st.edge.ok = false;
+    edgeStatus(`Không kết nối được ${base}: ${e.message || e}. Kiểm tra điện thoại và Raspberry Pi cùng một mạng Wi-Fi và chương trình racnoi_edge.py đang chạy.`, "err");
+  } finally { $("edgeGo").disabled = false; }
+  refreshEngine(); return st.edge.ok;
+}
+function edgeLost(e) {
+  console.warn("edge", e); st.edge.ok = false; refreshEngine();
+  edgeStatus("Mất kết nối thiết bị biên (" + (e.message || e) + "). AI đang chạy trên điện thoại; bấm Kết nối để thử lại.", "err");
+  toast(st.sess ? "Mất kết nối thiết bị biên — chuyển sang chạy AI trên điện thoại." : "Mất kết nối thiết bị biên.");
+}
+const toBlob = (cv, type = "image/jpeg", q = 0.9) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("không tạo được ảnh"))), type, q));
+const edgeDetect = (blob, q, ms) => edgeFetch("/detect?" + new URLSearchParams(q), { method: "POST", body: blob, headers: { "Content-Type": blob.type || "image/jpeg" } }, ms);
 
 /* ---------- Ảnh ---------- */
 async function decode(src, maxSide = C.TILE_MAX_SIDE) {
@@ -352,7 +511,16 @@ async function decode(src, maxSide = C.TILE_MAX_SIDE) {
 }
 const pixels = (im) => { const d = im.canvas.getContext("2d").getImageData(0, 0, im.w, im.h); return { data: d.data, width: im.w, height: im.h }; };
 async function analyze(im, opts = {}) {
-  return C.detect(run, pixels(im), { conf: MIN_CONF, deep: opts.deep ?? st.deep, maxSize: opts.maxSize ?? st.res, origW: im.W0, origH: im.H0, onProgress: opts.onProgress });
+  const deep = opts.deep ?? st.deep, maxSize = opts.maxSize ?? st.res;
+  if (useEdge()) {
+    try {
+      const t0 = performance.now(), blob = await toBlob(im.canvas, "image/jpeg", 0.92);
+      const r = await edgeDetect(blob, { conf: MIN_CONF, deep: deep ? 1 : 0, size: maxSize, ow: im.W0, oh: im.H0 }, deep ? 300000 : 60000);
+      return { boxes: r.boxes, passes: r.passes, size: r.size, ms: performance.now() - t0, where: "edge" };
+    } catch (e) { edgeLost(e); if (!st.sess) throw new Error("AI trên điện thoại chưa tải xong"); }
+  }
+  const r = await C.detect(run, pixels(im), { conf: MIN_CONF, deep, maxSize, origW: im.W0, origH: im.H0, onProgress: opts.onProgress });
+  return { ...r, where: st.eng.kind };
 }
 const shown = (boxes) => boxes.filter((b) => b[4] >= st.conf - 1e-9);
 
@@ -416,7 +584,8 @@ function show() {
   const c = st.cur; if (!c) return;
   const boxes = shown(c.raw);
   draw(c.im, boxes);
-  const how = `${c.passes > 1 ? "quét kỹ " + c.passes + " lượt" : "1 lượt"} · ảnh ${c.size} · ${fmt(c.ms / 1000, 1)} giây${c.pre ? " (tính sẵn)" : ""}`;
+  const where = c.pre ? "" : c.where ? " · " + whereLbl(c.where) : "";
+  const how = `${c.passes > 1 ? "quét kỹ " + c.passes + " lượt" : "1 lượt"} · ảnh ${c.size} · ${fmt(c.ms / 1000, 1)} giây${c.pre ? " (tính sẵn)" : ""}${where}`;
   renderPanel(boxes, `Độ nhạy ${fmt(st.conf)} · ${how}`, null, c.pre ? "tính sẵn" : `${fmt(c.ms / 1000, 1)} giây`);
   $("caption").innerHTML = ""; const b = document.createElement("b"); b.textContent = c.name; $("caption").append(b, document.createTextNode(c.note ? " · " + c.note : ""));
 }
@@ -430,25 +599,26 @@ async function openSample(i) {
   const key = s.url.split("/").pop(), pre = st.pre && st.pre[key] && st.pre[key][st.deep ? "deep" : "fast"];
   st.cur = { kind: "sample", idx: i, im, name: s.name, note: s.note, raw: [], size: st.res, passes: 1, ms: 0 };
   if (pre && st.res === 960) Object.assign(st.cur, { raw: pre.boxes, size: pre.size, passes: pre.passes, ms: pre.ms, pre: true });
-  else if (st.sess) return redo();
+  else if (st.sess || useEdge()) return redo();
   show();
 }
 
 /* ---------- Ảnh của người dùng ---------- */
 async function redo() {
-  const c = st.cur; if (!c || !st.sess || st.busy) return;
+  const c = st.cur; if (!c || !(st.sess || useEdge()) || st.busy) return;
   if (c.kind === "video") return;
   st.busy = true;
   try {
-    busy(true, st.deep ? "Đang quét kỹ từng ô…" : "AI đang tìm rác…", st.deep ? 0.04 : null);
+    const edge = useEdge();
+    busy(true, edge ? (st.deep ? "Thiết bị biên đang quét kỹ từng ô…" : "Thiết bị biên đang tìm rác…") : st.deep ? "Đang quét kỹ từng ô…" : "AI đang tìm rác…", st.deep && !edge ? 0.04 : null);
     const r = await analyze(c.im, { onProgress: st.deep ? (p) => busy(true, `Đang quét kỹ… ${Math.round(p * 100)}%`, p) : null });
-    Object.assign(c, { raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms, pre: false });
+    Object.assign(c, { raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms, where: r.where, pre: false });
     if (c.batchIdx != null) { const e = st.batch[c.batchIdx]; e.raw = r.boxes; renderBatch(); }
   } catch (e) { console.error(e); toast("Lỗi khi phân tích: " + (e.message || e)); }
   finally { st.busy = false; busy(false); }
   show();
 }
-function needModel() { if (st.sess) return true; toast("AI chưa tải xong, đợi vài giây rồi thử lại nhé."); return false; }
+function needModel() { if (st.sess || useEdge()) return true; toast("AI chưa tải xong, đợi vài giây rồi thử lại nhé."); return false; }
 async function openFiles(files) {
   if (!files.length || !needModel() || st.busy) return;
   setSamplePressed(-1); st.focus = null;
@@ -468,8 +638,8 @@ async function openFiles(files) {
       const r = await analyze(im);
       const th = document.createElement("canvas"), k = 320 / Math.max(im.w, im.h); th.width = Math.round(im.w * k); th.height = Math.round(im.h * k);
       th.getContext("2d").drawImage(im.canvas, 0, 0, th.width, th.height);
-      st.batch.push({ file: files[i], name: short(files[i].name || `Ảnh ${i + 1}`), raw: r.boxes, thumb: th.toDataURL("image/jpeg", 0.7), size: r.size, passes: r.passes, ms: r.ms, W0: im.W0, H0: im.H0 });
-      st.cur = { kind: "photo", batchIdx: i, im, name: st.batch[i].name, note: `${im.W0}×${im.H0}`, raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms };
+      st.batch.push({ file: files[i], name: short(files[i].name || `Ảnh ${i + 1}`), raw: r.boxes, thumb: th.toDataURL("image/jpeg", 0.7), size: r.size, passes: r.passes, ms: r.ms, where: r.where, W0: im.W0, H0: im.H0 });
+      st.cur = { kind: "photo", batchIdx: i, im, name: st.batch[i].name, note: `${im.W0}×${im.H0}`, raw: r.boxes, size: r.size, passes: r.passes, ms: r.ms, where: r.where };
       show(); renderBatch();
     }
   } catch (e) { console.error(e); toast("Lỗi khi phân tích: " + (e.message || e)); }
@@ -486,41 +656,175 @@ function renderBatch() {
 $("thumbs").addEventListener("click", async (ev) => {
   const b = ev.target.closest(".th"); if (!b || st.busy) return;
   const i = +b.dataset.i, e = st.batch[i], im = await decode(e.file);
-  st.cur = { kind: "photo", batchIdx: i, im, name: e.name, note: `${e.W0}×${e.H0}`, raw: e.raw, size: e.size, passes: e.passes, ms: e.ms };
+  st.cur = { kind: "photo", batchIdx: i, im, name: e.name, note: `${e.W0}×${e.H0}`, raw: e.raw, size: e.size, passes: e.passes, ms: e.ms, where: e.where };
   show(); renderBatch(); $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-/* ---------- Video: lấy mẫu khung hình, phân tích ở độ phân giải Nhanh ---------- */
-async function openVideo(file) {
+/* ---------- Nhận dạng một khung hình camera/video ở cỡ cố định sz (dùng chung cho Trực tiếp và Video) ---------- */
+// Letterbox thẳng từ khung hình bằng drawImage (GPU thu nhỏ), nhanh hơn nhiều so với làm bằng JavaScript
+function lbFromVideo(v, vw, vh, sz, dc, dg) {
+  const r = Math.min(sz / vh, sz / vw), nw = Math.max(1, Math.round(vw * r)), nh = Math.max(1, Math.round(vh * r));
+  const dw = ((sz - nw) % 32) / 2, dh = ((sz - nh) % 32) / 2;
+  const top = Math.round(dh - 0.1), left = Math.round(dw - 0.1), W = nw + left + Math.round(dw + 0.1), H = nh + top + Math.round(dh + 0.1);
+  if (dc.width !== W || dc.height !== H) { dc.width = W; dc.height = H; }
+  dg.fillStyle = "rgb(114,114,114)"; dg.fillRect(0, 0, W, H); dg.drawImage(v, left, top, nw, nh);
+  const px = dg.getImageData(0, 0, W, H).data, plane = W * H, t = new Float32Array(3 * plane);
+  for (let i = 0, j = 0; i < plane; i++, j += 4) { t[i] = px[j] / 255; t[plane + i] = px[j + 1] / 255; t[2 * plane + i] = px[j + 2] / 255; }
+  return { tensor: t, W, H, r, left, top };
+}
+const FR = {};
+async function detectFrame(v, vw, vh, sz) {
+  if (useEdge()) {
+    try {
+      // gửi khung hình đã thu về cạnh dài = sz (JPEG ~30–60 KB); thiết bị biên chạy mô hình ở đúng cỡ sz
+      const s = Math.min(1, sz / Math.max(vw, vh)), w = Math.round(vw * s), h = Math.round(vh * s);
+      if (!FR.ec) { FR.ec = document.createElement("canvas"); FR.eg = FR.ec.getContext("2d"); }
+      if (FR.ec.width !== w || FR.ec.height !== h) { FR.ec.width = w; FR.ec.height = h; }
+      FR.eg.drawImage(v, 0, 0, w, h);
+      const r = await edgeDetect(await toBlob(FR.ec, "image/jpeg", 0.8), { conf: MIN_CONF, fixed: sz }, 10000);
+      return { boxes: r.boxes.map((b) => [b[0] / s, b[1] / s, b[2] / s, b[3] / s, b[4], b[5]]), size: r.size, where: "edge" };
+    } catch (e) { edgeLost(e); if (!st.sess) throw e; }
+  }
+  if (!FR.dc) { FR.dc = document.createElement("canvas"); FR.dg = FR.dc.getContext("2d", { willReadFrequently: true }); }
+  const lb = lbFromVideo(v, vw, vh, sz, FR.dc, FR.dg);
+  const r = await st.sess.run({ images: new ort.Tensor("float32", lb.tensor, [1, 3, lb.H, lb.W]) });
+  const o = r.output0;
+  return { boxes: C.filterBoxes(C.decode(o.data, o.dims, lb, MIN_CONF, 0.5, vw, vh), vw, vh), size: Math.max(lb.W, lb.H), where: st.eng.kind };
+}
+// Thời gian nhường cho màn hình vẽ giữa hai lượt nhận dạng
+const yieldMs = () => (useEdge() || (window.ort && ort.env.wasm.proxy) ? 0 : st.eng.kind === "gpu" ? 8 : 30);
+
+/* ---------- Quay video kết quả (hình + khung rác trên canvas) ---------- */
+const canRecord = () => !!(window.MediaRecorder && $("cv").captureStream);
+function startRecorder(owner, prefix) {
+  const cv = $("cv");
+  if (!canRecord()) { toast("Thiết bị này không hỗ trợ quay video kết quả."); return false; }
+  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+  let rec;
+  try { rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 3000000 } : {}); }
+  catch (e) { toast("Không quay được: " + (e.message || e)); return false; }
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    owner.rec = null; recLabel();
+    const mt = rec.mimeType || type || "video/webm", blob = new Blob(chunks, { type: mt });
+    if (blob.size) saveFile(`${prefix}_${stamp()}.${mt.includes("mp4") ? "mp4" : "webm"}`, blob);
+  };
+  rec.start(1000); owner.rec = rec; owner.recT0 = Date.now(); recLabel();
+  return true;
+}
+function recLabel() {
+  const O = st.live || st.vp, b = $("recBtn");
+  if (!O || !O.rec) { b.textContent = st.vp ? "● Lưu video" : "● Quay"; b.setAttribute("aria-pressed", "false"); return; }
+  const sec = Math.floor((Date.now() - O.recT0) / 1000);
+  b.textContent = `■ ${fmtT(sec)}`; b.setAttribute("aria-pressed", "true");
+}
+
+/* ---------- Video: phát cả video, AI nhận dạng liên tục, khung rác chạy theo; lưu được video kết quả ---------- */
+function videoUi(on) {
+  $("vprog").hidden = !on; $("vPlay").hidden = !on; $("liveStop").hidden = !on;
+  $("recBtn").hidden = !on || !canRecord(); $("liveStop").textContent = on ? "✕ Dừng" : "✕ Tắt camera";
+  recLabel();
+}
+function vProgress(V) {
+  const v = V.v, d = isFinite(v.duration) && v.duration > 0 ? v.duration : 0, p = d ? Math.min(1, v.currentTime / d) : 0;
+  $("vfill").style.width = (p * 100).toFixed(1) + "%"; $("vbar").setAttribute("aria-valuenow", String(Math.round(p * 100)));
+  $("vtime").textContent = `${fmtT(v.currentTime)} / ${d ? fmtT(d) : "?"}`;
+  $("vPlay").textContent = v.paused && !v.ended ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+}
+async function openVideo(file, opts = {}) {
   if (!file || !needModel() || st.busy) return;
-  setSamplePressed(-1); st.focus = null;
-  $("batchSec").hidden = true; st.batch = [];
+  setSamplePressed(-1); st.focus = null; resetExtra();
   const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
-  st.busy = true;
   try {
-    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("trình duyệt không đọc được video này")); });
-    const dur = v.duration || 0, step = Math.max(dur <= 20 ? 0.5 : 1, dur / 90), frames = [];
-    const vw = v.videoWidth, vh = v.videoHeight, s = Math.min(1, 1280 / Math.max(vw, vh));
-    const cv = document.createElement("canvas"); cv.width = Math.round(vw * s); cv.height = Math.round(vh * s);
-    const g = cv.getContext("2d", { willReadFrequently: true });
-    let best = null;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    for (let t = 0; t < dur - 0.05; t += step) {
-      busy(true, `Đang xem video… ${Math.round((t / dur) * 100)}%`, t / dur);
-      await new Promise((res) => { v.onseeked = res; v.currentTime = t; });
-      g.drawImage(v, 0, 0, cv.width, cv.height);
-      const im = { canvas: cv, W0: vw, H0: vh, s, w: cv.width, h: cv.height };
-      const r = await C.detect(run, pixels(im), { conf: MIN_CONF, maxSize: Math.min(640, st.res), origW: vw, origH: vh });
-      frames.push({ t, raw: r.boxes, ms: r.ms });
-      const keep = shown(r.boxes);
-      draw(im, keep);
-      if (!best || keep.length > shown(best.raw).length) { const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = cv.height; c2.getContext("2d").drawImage(cv, 0, 0); best = { t, raw: r.boxes, im: { canvas: c2, W0: vw, H0: vh, s, w: cv.width, h: cv.height }, size: r.size, ms: r.ms }; }
+    await new Promise((res, rej) => {
+      v.onloadeddata = res;
+      v.onerror = () => rej(new Error("điện thoại không đọc được định dạng video này (nên dùng MP4/H.264)"));
+      setTimeout(() => rej(new Error("video tải quá lâu")), 30000);
+    });
+  } catch (e) { toast("Lỗi khi mở video: " + e.message); URL.revokeObjectURL(v.src); return; }
+  const V = { v, file, name: file.name || "Video", run: true, first: true, boxes: [], hist: [], best: null, rec: null, size: 0, ms: 0, n: 0, s: 1, where: "", epoch: 0, lastPanel: 0, t0: performance.now() };
+  st.vp = V; st.busy = true; videoUi(true);
+  $("caption").textContent = "Video · AI nhận dạng liên tục trong lúc phát; bấm “Lưu video” để ghi cả video có khung rác";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const cv = $("cv"), g = cv.getContext("2d"), snap = document.createElement("canvas"), sg = snap.getContext("2d");
+  // Vòng vẽ: theo tốc độ màn hình, hình video mới nhất + khung rác của lượt nhận dạng gần nhất
+  let lastSec = -1;
+  const frame = () => {
+    if (!V.run) return;
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (vw) {
+      const s = Math.min(1, 960 / Math.max(vw, vh)), w = Math.round(vw * s), h = Math.round(vh * s);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      V.s = s; g.drawImage(v, 0, 0, w, h); drawBoxes(g, v, w, h, shown(V.boxes), s);
     }
-    st.video = { name: file.name || "Video", dur, frames, best };
-    st.cur = { kind: "video", im: best.im, name: "Khung nhiều rác nhất", note: `giây ${fmt(best.t, 1)} của ${short(file.name || "video")}`, raw: best.raw, size: best.size, passes: 1, ms: best.ms };
-    show(); renderVideo();
-  } catch (e) { console.error(e); toast("Lỗi khi phân tích video: " + (e.message || e)); }
-  finally { st.busy = false; busy(false); URL.revokeObjectURL(v.src); }
+    vProgress(V);
+    if (V.rec) { const sec = Math.floor((Date.now() - V.recT0) / 1000); if (sec !== lastSec) { lastSec = sec; recLabel(); } }
+    V.raf = requestAnimationFrame(frame);
+  };
+  V.raf = requestAnimationFrame(frame);
+  // Vòng nhận dạng: chạy song song với việc phát; xong lượt này thì lấy khung hình hiện tại cho lượt sau
+  V.done = (async () => {
+    while (V.run) {
+      const vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw || v.ended || v.seeking || (v.paused && !V.first)) { await sleep(60); continue; }
+      const t = v.currentTime, ep = V.epoch, t0 = performance.now(), s = Math.min(1, 960 / Math.max(vw, vh));
+      // giữ lại đúng khung hình đem đi nhận dạng (để làm ảnh "khung nhiều rác nhất")
+      const w = Math.round(vw * s), h = Math.round(vh * s);
+      if (snap.width !== w || snap.height !== h) { snap.width = w; snap.height = h; }
+      sg.drawImage(v, 0, 0, w, h);
+      let r;
+      try { r = await detectFrame(v, vw, vh, LIVE_SIZE[st.res] || 480); }
+      catch (e) { console.error(e); toast("Lỗi nhận dạng: " + (e.message || e)); V.first = false; setTimeout(() => finishVideo(true), 0); break; }
+      if (!V.run || ep !== V.epoch) continue;
+      const ms = performance.now() - t0; V.ms = V.ms ? (V.first ? ms : 0.7 * V.ms + 0.3 * ms) : ms; V.n++;
+      if (V.first) { V.first = false; startPlay(); } // lượt đầu chạy trên khung hình đầu tiên trước khi phát: không bỏ sót đoạn mở đầu
+      V.boxes = r.boxes; V.size = r.size; V.where = r.where;
+      const raw = r.boxes.map((b) => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4], b[5]]);
+      V.hist.push({ t, raw, ms });
+      if (!V.best || shown(raw).length > shown(V.best.raw).length) {
+        const c2 = document.createElement("canvas"); c2.width = w; c2.height = h; c2.getContext("2d").drawImage(snap, 0, 0);
+        V.best = { t, raw, im: { canvas: c2, W0: vw, H0: vh, s, w, h }, size: r.size, ms, where: r.where };
+      }
+      const now = performance.now();
+      if (now - V.lastPanel > 500) {
+        V.lastPanel = now;
+        renderPanel(shown(V.boxes), `Video · AI ở ${whereLbl(V.where)} · ảnh ${V.size} · độ nhạy ${fmt(st.conf)} · đã xem ${V.hist.length} lượt`, null, `● ${fmt(1000 / Math.max(1, V.ms), 1)} lần/giây`);
+      }
+      await sleep(yieldMs());
+    }
+  })();
+  v.onended = () => finishVideo(false);
+  const startPlay = async () => {
+    if (!V.run) return;
+    if (opts.record && !V.rec) startRecorder(V, "racnoi_video_ketqua");
+    try { await v.play(); } catch (e) { toast("Bấm ▶ Tiếp tục để phát video."); vProgress(V); }
+  };
+  busy(false);
+}
+function videoRecord() {
+  const V = st.vp; if (!V) return;
+  if (V.rec) { V.rec.stop(); return; }
+  // Ghi từ đầu đến hết video để có trọn video kết quả
+  V.epoch++; V.hist = []; V.best = null; V.boxes = []; V.n = 0; V.t0 = performance.now();
+  V.v.currentTime = 0;
+  if (startRecorder(V, "racnoi_video_ketqua")) { toast("Đang ghi cả video có khung rác; tự lưu khi video chạy hết."); V.v.play().catch(() => {}); }
+}
+async function finishVideo(byUser) {
+  const V = st.vp; if (!V || V.finishing) return; V.finishing = true;
+  V.run = false; cancelAnimationFrame(V.raf);
+  try { V.v.pause(); } catch (e) {}
+  if (V.rec) V.rec.stop();
+  try { await V.done; } catch (e) {}
+  const v = V.v, ended = v.ended || (isFinite(v.duration) && v.currentTime >= v.duration - 0.25);
+  const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : V.hist.length ? V.hist[V.hist.length - 1].t : 0;
+  st.vp = null; st.busy = false; videoUi(false); URL.revokeObjectURL(v.src);
+  if (!V.hist.length || !V.best) { toast("Chưa nhận dạng được khung hình nào của video."); return; }
+  const secs = (performance.now() - V.t0) / 1000;
+  st.video = { name: V.name, file: V.file, dur, frames: V.hist, best: V.best, rate: V.hist.length / Math.max(0.5, secs), where: V.where, partial: !ended, upTo: v.currentTime };
+  st.cur = { kind: "video", im: V.best.im, name: "Khung nhiều rác nhất", note: `giây ${fmt(V.best.t, 1)} của ${short(V.name)}`, raw: V.best.raw, size: V.best.size, passes: 1, ms: V.best.ms, where: V.best.where };
+  show(); renderVideo();
+  if (byUser && !ended) toast(`Đã dừng ở ${fmtT(v.currentTime)}; kết quả tính tới đoạn này.`);
 }
 function renderVideo() {
   const V = st.video; if (!V) return;
@@ -528,14 +832,30 @@ function renderVideo() {
   const comp = C.CLASSES.map(() => 0); V.frames.forEach((f) => shown(f.raw).forEach((b) => comp[b[5]]++));
   $("videoSec").hidden = false;
   const tot = comp.reduce((a, b) => a + b, 0);
-  $("vTiles").innerHTML = [[counts.length, "khung hình đã xem"], [fmt(mean, 1), "vật thể trung bình mỗi khung"], [mx, "vật thể ở khung nhiều nhất"], [fmt(V.dur, 1) + " s", "độ dài video"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("")
-    + `<div class="tile wide">Cộng dồn các khung: ${C.CLASSES.map((c, i) => `${c.vi} ${comp[i]}`).join(" · ")} (tổng ${tot} lượt)</div>`;
-  const top = Math.max(1, mx);
-  $("tl").innerHTML = counts.map((c, i) => `<i title="giây ${fmt(V.frames[i].t, 1)}: ${c} vật thể" style="height:${Math.max(2, (c / top) * 100)}%;background:${C.level(c).color}"></i>`).join("");
-  $("tlEnd").textContent = fmt(V.dur, 1) + " giây";
+  $("vTiles").innerHTML = [[counts.length, "lượt AI nhận dạng trong video"], [fmt(V.rate, 1), "lượt mỗi giây (" + whereLbl(V.where) + ")"], [fmt(mean, 1), "vật thể trung bình mỗi lượt"], [mx, "vật thể ở lúc nhiều nhất"], [fmtT(V.dur), "độ dài video"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("")
+    + `<div class="tile wide">Cộng dồn các lượt: ${C.CLASSES.map((c, i) => `${c.vi} ${comp[i]}`).join(" · ")} (tổng ${tot} lượt khung)${V.partial ? ` · <b>Video mới xem tới ${fmtT(V.upTo)}</b>` : ""}</div>`;
+  // Trục thời gian của CẢ video: chia thành các khoảng, mỗi cột là số vật thể nhiều nhất trong khoảng đó
+  const nb = Math.max(12, Math.min(120, Math.round(V.dur))), bins = new Array(nb).fill(-1);
+  V.frames.forEach((f, i) => { const k = Math.min(nb - 1, Math.floor((f.t / Math.max(V.dur, 1e-6)) * nb)); bins[k] = Math.max(bins[k], counts[i]); });
+  const top = Math.max(1, mx), bw = V.dur / nb;
+  $("tl").innerHTML = bins.map((c, k) => c < 0 ? `<i class="nod" title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: chưa xem" style="height:2%"></i>` : `<i title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: ${c} vật thể" style="height:${Math.max(2, (c / top) * 100)}%;background:${C.level(c).color}"></i>`).join("");
+  $("tlEnd").textContent = fmtT(V.dur);
+  $("vSave").hidden = !canRecord();
   const sm = C.level(Math.round(mean));
-  renderPanel(shown(V.best.raw), `Cả video: trung bình ${fmt(mean, 1)} vật thể mỗi khung (“${sm.name}”). Ảnh đang xem là khung giây ${fmt(V.best.t, 1)}.`, "Thành phần rác ở khung này", `giây ${fmt(V.best.t, 1)}`);
+  renderPanel(shown(V.best.raw), `Cả video: trung bình ${fmt(mean, 1)} vật thể mỗi lượt (“${sm.name}”). Ảnh đang xem là khung giây ${fmt(V.best.t, 1)}.`, "Thành phần rác ở khung này", `giây ${fmt(V.best.t, 1)}`);
 }
+$("vReplay").addEventListener("click", () => { if (st.video && st.video.file) openVideo(st.video.file); });
+$("vSave").addEventListener("click", () => { if (st.video && st.video.file) openVideo(st.video.file, { record: true }); });
+$("vPlay").addEventListener("click", () => { const V = st.vp; if (!V) return; if (V.v.paused || V.v.ended) V.v.play().catch((e) => toast("Không phát được: " + (e.message || e))); else V.v.pause(); vProgress(V); });
+function seekBar(ev) {
+  const V = st.vp; if (!V || V.rec) return;
+  const d = V.v.duration; if (!isFinite(d) || d <= 0) return;
+  const r = $("vbar").getBoundingClientRect(), p = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+  V.epoch++; V.v.currentTime = p * d; V.boxes = [];
+}
+$("vbar").addEventListener("pointerdown", seekBar);
+$("vbar").addEventListener("keydown", (e) => { const V = st.vp; if (!V || V.rec) return; if (e.key === "ArrowRight") V.v.currentTime += 5; else if (e.key === "ArrowLeft") V.v.currentTime -= 5; });
+document.addEventListener("visibilitychange", () => { if (document.hidden && st.vp && !st.vp.v.paused && !st.vp.rec) st.vp.v.pause(); });
 
 /* ---------- Lưu tệp ---------- */
 let dl = null; if (window.claude && window.claude.use) window.claude.use("downloads").then((d) => (dl = d)).catch(() => {});
@@ -549,14 +869,15 @@ async function saveNative(name, blob) {
   toast("Không lưu được tệp.");
 }
 async function saveFile(name, blob) {
-  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) return saveNative(name, blob);
+  if (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) return saveNative(name, blob);
   if (dl) {
     try { await dl.save({ filename: name, data: blob }); toast("Đã lưu " + name); }
     catch (e) { if (e && e.code === "declined") return; if (e && e.code === "host_unavailable") toast("Ứng dụng Claude này chưa lưu được tệp; hãy mở trang trên trình duyệt."); else toast("Không lưu được tệp (" + ((e && e.code) || e) + ")."); }
     return;
   }
-  if (window.claude) { toast("Trang này chưa được phép lưu tệp."); return; }
+  if (IN_CLAUDE) { toast("Trang này chưa được phép lưu tệp."); return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast("Đã lưu " + name);
 }
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
 $("saveImg").addEventListener("click", () => { if (!st.cur) return; $("cv").toBlob((b) => b && saveFile(`racnoi_ketqua_${stamp()}.jpg`, b), "image/jpeg", 0.9); });
@@ -565,7 +886,7 @@ $("saveCsv").addEventListener("click", () => {
   let rows = [["anh", "stt", "loai_rac", "do_tin_cay", "x1", "y1", "x2", "y2"]];
   const add = (name, raw, s) => shown(raw).forEach((b, i) => rows.push([name, i + 1, C.CLASSES[b[5]].vi, b[4].toFixed(3), ...b.slice(0, 4).map((v) => Math.round(v / s))]));
   if (st.batch.length) st.batch.forEach((e) => add(e.name, e.raw, Math.min(1, C.TILE_MAX_SIDE / Math.max(e.W0, e.H0))));
-  else if (st.cur.kind === "video") st.video.frames.forEach((f) => add(`giay_${f.t.toFixed(1)}`, f.raw, st.cur.im.s));
+  else if (st.cur.kind === "video" && st.video) st.video.frames.forEach((f) => add(`giay_${f.t.toFixed(2)}`, f.raw, st.cur.im.s));
   else add(st.cur.name, st.cur.raw, st.cur.im.s || 1);
   const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
   saveFile(`racnoi_bang_${stamp()}.csv`, new Blob([csv], { type: "text/csv" }));
@@ -574,14 +895,14 @@ $("saveCsv").addEventListener("click", () => {
 /* ---------- Điều khiển ---------- */
 function seg(id, key, after) {
   $(id).addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b || (st.busy && !(st.live && key === "conf"))) return;
+    const b = e.target.closest("button"); if (!b || (st.busy && !((st.live || st.vp) && key === "conf"))) return;
     $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     st[key] = +b.dataset.v; after();
   });
 }
-function refreshView() { if (st.live) return; if (st.cur && st.cur.kind === "video") { show(); renderVideo(); return; } show(); renderBatch(); }
+function refreshView() { if (st.live || st.vp) return; if (st.cur && st.cur.kind === "video") { show(); renderVideo(); return; } show(); renderBatch(); }
 seg("segConf", "conf", refreshView);
-const rerun = () => { if (!st.cur) return; if (st.cur.kind === "sample") openSample(st.cur.idx); else if (st.cur.kind === "video") toast("Video đã phân tích xong; cài đặt mới áp dụng cho video tiếp theo."); else if (needModel()) redo(); };
+const rerun = () => { if (!st.cur) return; if (st.cur.kind === "sample") openSample(st.cur.idx); else if (st.cur.kind === "video") toast("Cài đặt mới áp dụng khi phát lại video."); else if (needModel()) redo(); };
 seg("segRes", "res", rerun);
 $("deep").addEventListener("change", (e) => { if (st.busy) { e.target.checked = st.deep; return; } st.deep = e.target.checked; rerun(); });
 const resetExtra = () => { $("batchSec").hidden = true; $("videoSec").hidden = true; st.batch = []; };
@@ -590,46 +911,28 @@ $("s1").addEventListener("click", () => { resetExtra(); openSample(1); });
 $("inCam").addEventListener("change", (e) => { openFiles([...e.target.files]); e.target.value = ""; });
 $("inPick").addEventListener("change", (e) => { openFiles([...e.target.files]); e.target.value = ""; });
 $("inVid").addEventListener("change", (e) => { openVideo(e.target.files[0]); e.target.value = ""; });
+// Nơi chạy AI: điện thoại / thiết bị biên
+if (!IN_CLAUDE) $("whereBox").hidden = false; else $("engBox").hidden = true;
+$("segWhere").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const on = b.dataset.v === "edge"; if (on === st.edge.on) return;
+  st.edge.on = on; LS.set("where", on ? "edge" : "phone");
+  if (on && !st.edge.ok && ($("edgeAddr").value.trim() || st.edge.url)) edgeConnect();
+  else if (on) setTimeout(() => $("edgeAddr").focus(), 50);
+  refreshEngine();
+  if (!on && !st.sess) setChip("Đang tải AI…");
+});
+$("edgeGo").addEventListener("click", () => edgeConnect());
+$("edgeAddr").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); edgeConnect(); } });
+$("segEng").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.dataset.v === st.backend || st.busy) return;
+  LS.set("backend", b.dataset.v); if (b.dataset.v === "gpu") LS.set("gpuBad", "");
+  toast("Đang khởi động lại AI với bộ chạy mới…"); setTimeout(() => location.reload(), 500);
+});
 
 /* ---------- Camera trực tiếp (chỉ có khi chạy độc lập hoặc trong APK; trang trong Claude không dùng được camera) ---------- */
-if (!window.claude && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("bLive").hidden = false; $("actions").style.setProperty("--n", 4); }
+if (!IN_CLAUDE && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("bLive").hidden = false; $("actions").style.setProperty("--n", 4); }
 else $("actions").style.setProperty("--n", 3);
-// Letterbox thẳng từ khung camera bằng drawImage (GPU thu nhỏ), nhanh hơn nhiều so với làm bằng JavaScript
-function lbFromVideo(v, vw, vh, sz, dc, dg) {
-  const r = Math.min(sz / vh, sz / vw), nw = Math.max(1, Math.round(vw * r)), nh = Math.max(1, Math.round(vh * r));
-  const dw = ((sz - nw) % 32) / 2, dh = ((sz - nh) % 32) / 2;
-  const top = Math.round(dh - 0.1), left = Math.round(dw - 0.1), W = nw + left + Math.round(dw + 0.1), H = nh + top + Math.round(dh + 0.1);
-  if (dc.width !== W || dc.height !== H) { dc.width = W; dc.height = H; }
-  dg.fillStyle = "rgb(114,114,114)"; dg.fillRect(0, 0, W, H); dg.drawImage(v, left, top, nw, nh);
-  const px = dg.getImageData(0, 0, W, H).data, plane = W * H, t = new Float32Array(3 * plane);
-  for (let i = 0, j = 0; i < plane; i++, j += 4) { t[i] = px[j] / 255; t[plane + i] = px[j + 1] / 255; t[2 * plane + i] = px[j + 2] / 255; }
-  return { tensor: t, W, H, r, left, top };
-}
-const LIVE_SIZE = { 640: 320, 960: 480, 1280: 640 };
-function recLabel() {
-  const L = st.live, b = $("recBtn");
-  if (!L || !L.rec) { b.textContent = "● Quay"; b.setAttribute("aria-pressed", "false"); return; }
-  const sec = Math.floor((Date.now() - L.recT0) / 1000);
-  b.textContent = `■ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; b.setAttribute("aria-pressed", "true");
-}
-function toggleRec() {
-  const L = st.live; if (!L) return;
-  if (L.rec) { L.rec.stop(); return; }
-  const cv = $("cv");
-  if (!window.MediaRecorder || !cv.captureStream) { toast("Thiết bị này không hỗ trợ quay video kết quả."); return; }
-  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
-  let rec;
-  try { rec = new MediaRecorder(cv.captureStream(24), type ? { mimeType: type, videoBitsPerSecond: 2500000 } : {}); }
-  catch (e) { toast("Không quay được: " + (e.message || e)); return; }
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = () => {
-    if (st.live) { st.live.rec = null; recLabel(); }
-    const mt = rec.mimeType || type || "video/webm", blob = new Blob(chunks, { type: mt });
-    if (blob.size) saveFile(`racnoi_truc_tiep_${stamp()}.${mt.includes("mp4") ? "mp4" : "webm"}`, blob);
-  };
-  rec.start(1000); L.rec = rec; L.recT0 = Date.now(); recLabel();
-}
 async function startLive() {
   if (!needModel() || st.busy) return;
   let stream;
@@ -637,12 +940,12 @@ async function startLive() {
   catch (e) { toast("Không mở được camera: " + (e.message || e.name)); return; }
   const v = document.createElement("video"); v.playsInline = true; v.muted = true; v.srcObject = stream;
   try { await v.play(); } catch (e) {}
-  const L = { stream, v, run: true, boxes: [], vw: 0, vh: 0, s: 1, ms: 0, n: 0, t0: performance.now(), lastPanel: 0, rec: null };
+  const L = { stream, v, run: true, boxes: [], vw: 0, vh: 0, s: 1, ms: 0, n: 0, t0: performance.now(), lastPanel: 0, rec: null, where: "" };
   st.busy = true; st.live = L; st.focus = null; resetExtra(); setSamplePressed(-1);
-  $("liveStop").hidden = false; $("recBtn").hidden = !(window.MediaRecorder && $("cv").captureStream); recLabel();
+  $("liveStop").hidden = false; $("liveStop").textContent = "✕ Tắt camera"; $("recBtn").hidden = !canRecord(); recLabel();
   $("caption").textContent = "Camera trực tiếp · bấm “Quay” để ghi lại video kết quả, “Tắt camera” để giữ khung hình này";
   window.scrollTo({ top: 0, behavior: "smooth" });
-  const cv = $("cv"), g = cv.getContext("2d"), sz = LIVE_SIZE[st.res] || 480;
+  const cv = $("cv"), g = cv.getContext("2d");
   // Vòng vẽ: chạy theo tốc độ màn hình, luôn hiện hình camera mới nhất + khung rác của lần nhận dạng gần nhất
   let lastSec = -1;
   const frame = () => {
@@ -658,27 +961,23 @@ async function startLive() {
     L.raf = requestAnimationFrame(frame);
   };
   L.raf = requestAnimationFrame(frame);
-  // Vòng nhận dạng: chạy song song, xong lượt này thì lấy khung mới nhất cho lượt sau
-  const dc = document.createElement("canvas"), dg = dc.getContext("2d", { willReadFrequently: true });
+  // Vòng nhận dạng: chạy song song (trên điện thoại hoặc thiết bị biên), xong lượt này thì lấy khung mới nhất cho lượt sau
   L.done = (async () => {
     while (L.run) {
       const vw = v.videoWidth, vh = v.videoHeight;
       if (!vw) { await sleep(60); continue; }
       const t0 = performance.now();
-      try {
-        const lb = lbFromVideo(v, vw, vh, sz, dc, dg);
-        const r = await st.sess.run({ images: new ort.Tensor("float32", lb.tensor, [1, 3, lb.H, lb.W]) });
-        const o = r.output0;
-        L.boxes = C.filterBoxes(C.decode(o.data, o.dims, lb, MIN_CONF, 0.5, vw, vh), vw, vh);
-        L.vw = vw; L.vh = vh; L.size = Math.max(lb.W, lb.H);
-      } catch (e) { console.error(e); toast("Lỗi nhận dạng: " + (e.message || e)); break; }
+      let r;
+      try { r = await detectFrame(v, vw, vh, LIVE_SIZE[st.res] || 480); }
+      catch (e) { console.error(e); toast("Lỗi nhận dạng: " + (e.message || e)); break; }
+      L.boxes = r.boxes; L.vw = vw; L.vh = vh; L.size = r.size; L.where = r.where;
       L.ms = 0.7 * (L.ms || performance.now() - t0) + 0.3 * (performance.now() - t0); L.n++;
       const now = performance.now();
       if (now - L.lastPanel > 500) {
         L.lastPanel = now;
-        renderPanel(shown(L.boxes), `Trực tiếp · AI nhận dạng ở ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, null, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
+        renderPanel(shown(L.boxes), `Trực tiếp · AI ở ${whereLbl(L.where)} · ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, null, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
       }
-      await sleep(ort.env.wasm.proxy ? 0 : 30); // khi không có luồng riêng, chừa thời gian cho màn hình vẽ
+      await sleep(yieldMs());
     }
   })();
 }
@@ -693,19 +992,24 @@ async function stopLive() {
     const s = Math.min(1, 960 / Math.max(vw, vh)), c2 = document.createElement("canvas");
     c2.width = Math.round(vw * s); c2.height = Math.round(vh * s); c2.getContext("2d").drawImage(v, 0, 0, c2.width, c2.height);
     const raw = L.boxes.map((b) => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4], b[5]]);
-    st.cur = { kind: "photo", im: { canvas: c2, W0: vw, H0: vh, s, w: c2.width, h: c2.height }, name: "Khung hình từ camera", note: `${vw}×${vh}`, raw, size: L.size || 0, passes: 1, ms: L.ms || 0 };
+    st.cur = { kind: "photo", im: { canvas: c2, W0: vw, H0: vh, s, w: c2.width, h: c2.height }, name: "Khung hình từ camera", note: `${vw}×${vh}`, raw, size: L.size || 0, passes: 1, ms: L.ms || 0, where: L.where };
   }
   L.stream.getTracks().forEach((t) => t.stop());
   st.live = null; st.busy = false; $("liveStop").hidden = true; $("recBtn").hidden = true;
   if (st.cur && st.cur.name === "Khung hình từ camera") show();
 }
 $("bLive").addEventListener("click", startLive);
-$("liveStop").addEventListener("click", stopLive);
-$("recBtn").addEventListener("click", toggleRec);
+$("liveStop").addEventListener("click", () => (st.vp ? finishVideo(true) : stopLive()));
+$("recBtn").addEventListener("click", () => { if (st.vp) videoRecord(); else if (st.live) { if (st.live.rec) st.live.rec.stop(); else startRecorder(st.live, "racnoi_truc_tiep"); } });
 
 (async () => {
+  const msg = sessionStorage.getItem("racnoi.gpuMsg"); if (msg) { sessionStorage.removeItem("racnoi.gpuMsg"); setTimeout(() => toast(msg), 800); }
+  await ensureIsolation();
   try { st.pre = await (await fetch("samples/precomputed.json")).json(); } catch (e) { st.pre = null; }
+  if (st.edge.url) $("edgeAddr").value = st.edge.url;
+  refreshEngine();
   await openSample(0);
+  if (st.edge.on && st.edge.url) edgeConnect();
   loadModel();
 })();
 }
