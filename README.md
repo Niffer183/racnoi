@@ -13,7 +13,7 @@ Khi cần nhanh hơn, app có thể gửi việc nhận dạng sang **thiết b�
 ## Chức năng
 
 - Chụp ảnh, chọn một hoặc nhiều ảnh, camera trực tiếp (trong APK và trang web).
-- Video: phát cả video, AI nhận dạng liên tục và khung rác chạy theo suốt video; biểu đồ số rác theo thời gian của cả video; lưu video kết quả (MP4/WebM).
+- Video: phát cả video, AI nhận dạng liên tục và khung rác chạy theo suốt video; biểu đồ số rác theo thời gian của cả video; lưu video kết quả MP4 dựng lại từng khung hình nên luôn đúng tốc độ video gốc dù điện thoại nhanh hay chậm (có thêm chế độ chậm ½).
 - Nơi chạy AI: điện thoại (tự chọn GPU hoặc CPU) hoặc thiết bị biên Raspberry Pi (`edge/`).
 - Khung màu theo loại rác, mức độ ô nhiễm theo số vật thể (0 · 1–3 · 4–7 · trên 7), thống kê thành phần rác.
 - Độ nhạy 0,20 / 0,30 / 0,50; độ phân giải 640 / 960 / 1280; chế độ *Quét kỹ* chia ảnh lớn thành ô 640.

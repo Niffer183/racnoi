@@ -176,6 +176,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vbar i{display:block;height:100%;width:0;background:var(--act)}
 .vacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .vacts .btn2{padding:0 16px}
+.vspd{grid-template-columns:repeat(2,minmax(0,1fr));min-width:210px;flex:0 1 240px}.vspd button{min-height:40px}
 .timeline i.nod{background:var(--line)!important}
 </style>
 
@@ -271,7 +272,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <h2>Video: số rác theo thời gian</h2>
   <div class="tiles" id="vTiles"></div>
   <div class="card"><h3>Số vật thể trong suốt video <small>cột cao nhất trong mỗi khoảng</small></h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0:00</span><span id="tlEnd"></span></div>
-    <div class="vacts"><button class="btn2" id="vReplay" type="button">▶ Xem lại cả video có khung rác</button><button class="btn2 main" id="vSave" type="button">● Lưu video kết quả</button></div>
+    <div class="vacts"><button class="btn2" id="vReplay" type="button">▶ Xem lại cả video có khung rác</button><button class="btn2 main" id="vSave" type="button">● Lưu video kết quả</button><div class="seg vspd" id="segSpd" role="group" aria-label="Tốc độ của video lưu ra"><button type="button" data-v="1" aria-pressed="true">Tốc độ gốc</button><button type="button" data-v="0.5" aria-pressed="false">Chậm ½</button></div></div>
   </div>
 </section>
 
@@ -299,7 +300,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem("racnoi." + k, v); } catch (e) {} },
 };
 const st = {
-  sess: null, conf: 0.3, res: 960, deep: false, cluster: LS.get("cluster", "0") === "1", cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true, live: null, vp: null,
+  sess: null, conf: 0.3, res: 960, deep: false, cluster: LS.get("cluster", "0") === "1", spd: LS.get("spd", "1") === "0.5" ? 0.5 : 1, ex: null, cur: null, pre: null, batch: [], busy: false, video: null, focus: null, labels: true, live: null, vp: null,
   eng: { kind: "", label: "", threads: 1, note: "" }, backend: LS.get("backend", "auto"),
   edge: { on: !IN_CLAUDE && LS.get("where", "phone") === "edge", url: LS.get("edge", ""), base: "", ok: false, info: null },
 };
@@ -533,9 +534,9 @@ function draw(im, boxes) {
   cv.setAttribute("aria-label", `Ảnh đã khoanh ${boxes.length} vật thể rác`);
 }
 // Vẽ khung lên ngữ cảnh g; src là ảnh nền (để làm sáng vùng đang lọc); sc là hệ số đổi toạ độ khung → toạ độ canvas
-function drawBoxes(g, src, W, H, boxes, sc) {
+function drawBoxes(g, src, W, H, boxes, sc, kOv) {
   const cv = $("cv");
-  const k = W / Math.max(280, cv.clientWidth || $("stage").clientWidth || 600), lw = Math.max(1.5, 2.4 * k), fs = Math.round(Math.max(10, 12.5 * k));
+  const k = kOv || W / Math.max(280, cv.clientWidth || $("stage").clientWidth || 600), lw = Math.max(1.5, 2.4 * k), fs = Math.round(Math.max(10, 12.5 * k));
   const vis = (st.focus == null ? boxes : boxes.filter((b) => b[5] === st.focus)).map((b) => [b[0] * sc, b[1] * sc, b[2] * sc, b[3] * sc, b[4], b[5]]);
   if (st.focus != null) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, W, H); for (const b of vis) g.drawImage(src, b[0] / sc, b[1] / sc, (b[2] - b[0]) / sc, (b[3] - b[1]) / sc, b[0], b[1], b[2] - b[0], b[3] - b[1]); }
   g.font = `600 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
@@ -712,11 +713,62 @@ async function detectFrame(v, vw, vh, sz) {
 // Thời gian nhường cho màn hình vẽ giữa hai lượt nhận dạng
 const yieldMs = () => (useEdge() || (window.ort && ort.env.wasm.proxy) ? 0 : st.eng.kind === "gpu" ? 8 : 30);
 
-/* ---------- Quay video kết quả (hình + khung rác trên canvas) ---------- */
-const canRecord = () => !!(window.MediaRecorder && $("cv").captureStream);
-function startRecorder(owner, prefix) {
+/* ---------- Quay / lưu video kết quả ----------
+   MediaRecorder ghi theo đồng hồ thật: trên điện thoại yếu, khung vẽ ra không đều nên video lưu ra có thể thiếu khung
+   và phát nhanh hơn thực tế. Nay ghi bằng WebCodecs + MP4: mỗi khung mang đúng mốc thời gian của nó, nên video lưu ra
+   luôn đúng tốc độ. Máy chưa có WebCodecs thì quay về cách cũ. */
+const canEncode = () => typeof window.VideoEncoder === "function" && typeof window.VideoFrame === "function";
+const canRecord = () => canEncode() || !!(window.MediaRecorder && $("cv").captureStream);
+const even = (x) => Math.max(2, 2 * Math.round(x / 2));
+let muxerP = null;
+function loadMuxer() {
+  if (window.Mp4Muxer) return Promise.resolve();
+  return (muxerP = muxerP || loadScript("mp4-muxer.js").catch((e) => { muxerP = null; throw e; }));
+}
+async function avcConfig(w, h, fps) {
+  const bitrate = Math.round(Math.min(8e6, Math.max(1.2e6, w * h * fps * 0.12)));
+  for (const codec of ["avc1.640028", "avc1.4D4028", "avc1.42E028", "avc1.42E01F"]) {
+    const cfg = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: "avc" } };
+    try { const r = await VideoEncoder.isConfigSupported(cfg); if (r && r.supported) return cfg; } catch (e) {}
+  }
+  return null;
+}
+// Bộ ghi MP4 (H.264): add(nguồn hình, giây) với mốc thời gian tăng dần; finish() trả về Blob video/mp4
+async function mp4Writer(w, h, fps) {
+  if (!canEncode()) return null;
+  try { await loadMuxer(); } catch (e) { console.warn(e); return null; }
+  const cfg = window.Mp4Muxer ? await avcConfig(w, h, fps) : null;
+  if (!cfg) return null;
+  const target = new Mp4Muxer.ArrayBufferTarget();
+  const mux = new Mp4Muxer.Muxer({ target, video: { codec: "avc", width: w, height: h }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+  const W = { err: null, n: 0, last: -1, w, h };
+  const enc = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); } catch (e) { W.err = e; } }, error: (e) => { W.err = e; } });
+  try { enc.configure(cfg); } catch (e) { console.warn(e); return null; }
+  W.queue = () => enc.encodeQueueSize;
+  W.add = (src, sec) => {
+    if (W.err) throw W.err;
+    const us = Math.round(sec * 1e6); if (us <= W.last) return false;
+    const f = new VideoFrame(src, { timestamp: us, duration: Math.round(1e6 / fps) });
+    try { enc.encode(f, { keyFrame: W.n % (2 * fps) === 0 }); } finally { f.close(); }
+    W.last = us; W.n++; return true;
+  };
+  W.drain = async (max) => { while (enc.encodeQueueSize > max && !W.err) await sleep(8); };
+  W.finish = async () => { await enc.flush(); enc.close(); if (W.err) throw W.err; mux.finalize(); return new Blob([target.buffer], { type: "video/mp4" }); };
+  W.abort = () => { try { enc.close(); } catch (e) {} };
+  return W;
+}
+// Quay trực tiếp (camera): khung nào vẽ ra thì ghi kèm mốc thời gian thật tính từ lúc bấm quay
+async function startRecorder(owner, prefix) {
   const cv = $("cv");
-  if (!canRecord()) { toast("Thiết bị này không hỗ trợ quay video kết quả."); return false; }
+  if (canEncode() && cv.width % 2 === 0 && cv.height % 2 === 0) {
+    const W = await mp4Writer(cv.width, cv.height, 30);
+    if (W) {
+      Object.assign(owner, { wrec: W, recPrefix: prefix, recT0: Date.now(), recP0: performance.now(), recLast: -1 });
+      owner.rec = { stop: () => stopWriter(owner) };
+      recLabel(); return true;
+    }
+  }
+  if (!(window.MediaRecorder && cv.captureStream)) { toast("Thiết bị này không hỗ trợ quay video kết quả."); return false; }
   const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
   let rec;
   try { rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 3000000 } : {}); }
@@ -731,8 +783,23 @@ function startRecorder(owner, prefix) {
   rec.start(1000); owner.rec = rec; owner.recT0 = Date.now(); recLabel();
   return true;
 }
+function feedWriter(owner, cv) {
+  const W = owner.wrec; if (!W) return;
+  const t = (performance.now() - owner.recP0) / 1000;
+  if (t - owner.recLast < 1 / 30 - 0.003 || cv.width !== W.w || cv.height !== W.h || W.queue() > 8) return;
+  try { if (W.add(cv, t)) owner.recLast = t; }
+  catch (e) { console.error(e); toast("Lỗi khi ghi video: " + (e.message || e)); stopWriter(owner, true); }
+}
+async function stopWriter(owner, failed) {
+  const W = owner.wrec; if (!W) return;
+  owner.wrec = null; owner.rec = null; recLabel();
+  if (failed) { W.abort(); return; }
+  try { const blob = await W.finish(); if (W.n) await saveFile(`${owner.recPrefix}_${stamp()}.mp4`, blob); }
+  catch (e) { toast("Không lưu được video: " + (e.message || e)); }
+}
 function recLabel() {
   const O = st.live || st.vp, b = $("recBtn");
+  if (O && O.wantSave) { b.textContent = "✓ Lưu khi quét xong"; b.setAttribute("aria-pressed", "true"); return; }
   if (!O || !O.rec) { b.textContent = st.vp ? "● Lưu video" : "● Quay"; b.setAttribute("aria-pressed", "false"); return; }
   const sec = Math.floor((Date.now() - O.recT0) / 1000);
   b.textContent = `■ ${fmtT(sec)}`; b.setAttribute("aria-pressed", "true");
@@ -772,7 +839,7 @@ async function openVideo(file, opts = {}) {
     if (!V.run) return;
     const vw = v.videoWidth, vh = v.videoHeight;
     if (vw) {
-      const s = Math.min(1, 960 / Math.max(vw, vh)), w = Math.round(vw * s), h = Math.round(vh * s);
+      const s = Math.min(1, 960 / Math.max(vw, vh)), w = even(vw * s), h = even(vh * s);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       V.s = s; g.drawImage(v, 0, 0, w, h); drawBoxes(g, v, w, h, shown(V.boxes), s);
     }
@@ -815,18 +882,23 @@ async function openVideo(file, opts = {}) {
   v.onended = () => finishVideo(false);
   const startPlay = async () => {
     if (!V.run) return;
-    if (opts.record && !V.rec) startRecorder(V, "racnoi_video_ketqua");
+    if (opts.record && !V.rec) await startRecorder(V, "racnoi_video_ketqua");
     try { await v.play(); } catch (e) { toast("Bấm ▶ Tiếp tục để phát video."); vProgress(V); }
   };
   busy(false);
 }
 function videoRecord() {
   const V = st.vp; if (!V) return;
+  if (canEncode()) { // cách mới: cứ quét hết video, xong sẽ tự dựng video kết quả từng khung, đúng tốc độ
+    V.wantSave = !V.wantSave; recLabel();
+    toast(V.wantSave ? "Sẽ lưu video kết quả ngay khi quét xong." : "Đã bỏ lưu video.");
+    return;
+  }
   if (V.rec) { V.rec.stop(); return; }
-  // Ghi từ đầu đến hết video để có trọn video kết quả
+  // Cách cũ: ghi từ đầu đến hết video để có trọn video kết quả
   V.epoch++; V.hist = []; V.best = null; V.boxes = []; V.n = 0; V.t0 = performance.now();
   V.v.currentTime = 0;
-  if (startRecorder(V, "racnoi_video_ketqua")) { toast("Đang ghi cả video có khung rác; tự lưu khi video chạy hết."); V.v.play().catch(() => {}); }
+  startRecorder(V, "racnoi_video_ketqua").then((ok) => { if (ok) { toast("Đang ghi cả video có khung rác; tự lưu khi video chạy hết."); V.v.play().catch(() => {}); } });
 }
 async function finishVideo(byUser) {
   const V = st.vp; if (!V || V.finishing) return; V.finishing = true;
@@ -843,6 +915,7 @@ async function finishVideo(byUser) {
   st.cur = { kind: "video", im: V.best.im, name: "Khung nhiều rác nhất", note: `giây ${fmt(V.best.t, 1)} của ${short(V.name)}`, raw: V.best.raw, size: V.best.size, passes: 1, ms: V.best.ms, where: V.best.where };
   show(); renderVideo();
   if (byUser && !ended) toast(`Đã dừng ở ${fmtT(v.currentTime)}; kết quả tính tới đoạn này.`);
+  if (V.wantSave) setTimeout(exportVideo, 300);
 }
 function renderVideo() {
   const V = st.video; if (!V) return;
@@ -858,12 +931,111 @@ function renderVideo() {
   const top = Math.max(1, mx), bw = V.dur / nb;
   $("tl").innerHTML = bins.map((c, k) => c < 0 ? `<i class="nod" title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: chưa xem" style="height:2%"></i>` : `<i title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: ${c} vật thể" style="height:${Math.max(2, (c / top) * 100)}%;background:${C.level(c).color}"></i>`).join("");
   $("tlEnd").textContent = fmtT(V.dur);
-  $("vSave").hidden = !canRecord();
+  $("vSave").hidden = !canRecord(); $("segSpd").hidden = !canEncode();
   const sm = C.level(Math.round(mean));
   renderPanel(shown(V.best.raw), `Cả video: trung bình ${fmt(mean, 1)} vật thể mỗi lượt (“${sm.name}”). Ảnh đang xem là khung giây ${fmt(V.best.t, 1)}.`, "Thành phần rác ở khung này", `giây ${fmt(V.best.t, 1)}`);
 }
 $("vReplay").addEventListener("click", () => { if (st.video && st.video.file) openVideo(st.video.file); });
-$("vSave").addEventListener("click", () => { if (st.video && st.video.file) openVideo(st.video.file, { record: true }); });
+$("vSave").addEventListener("click", () => { if (st.video && st.video.file) exportVideo(); });
+$("segSpd").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.v === st.spd)));
+$("segSpd").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  st.spd = +b.dataset.v; LS.set("spd", b.dataset.v);
+  $("segSpd").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+});
+
+/* ---------- Lưu video kết quả: dựng lại từng khung hình kèm khung rác đã nhận dạng ----------
+   Không quay màn hình theo thời gian thực nữa: mỗi khung lấy đúng mốc thời gian của nó trong video gốc, nên video lưu ra
+   luôn đúng tốc độ (hoặc chậm ½ nếu chọn), đủ khung, dù điện thoại nhanh hay chậm. */
+function exportUi(on) {
+  $("vprog").hidden = !on; $("vPlay").hidden = true; $("recBtn").hidden = true;
+  $("liveStop").hidden = !on; $("liveStop").textContent = "✕ Dừng lưu";
+}
+function legacySave() {
+  toast("Máy này chưa hỗ trợ dựng video từng khung; video sẽ được quay lại theo thời gian thực.");
+  openVideo(st.video.file, { record: true });
+}
+function exBadge(g, n, k) {
+  const t = `Rác: ${n}`, fs = Math.round(16 * k), pad = Math.round(8 * k);
+  g.save(); g.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
+  const tw = g.measureText(t).width + 2 * pad, th = fs + Math.round(1.2 * pad);
+  g.fillStyle = "rgba(0,0,0,.55)"; g.beginPath(); g.roundRect ? g.roundRect(pad, pad, tw, th, th / 3) : g.rect(pad, pad, tw, th); g.fill();
+  g.fillStyle = "#fff"; g.fillText(t, 2 * pad, pad + Math.round(0.6 * pad));
+  g.restore();
+}
+async function exportVideo() {
+  const R = st.video; if (!R || !R.file || st.busy) return;
+  if (!canEncode()) return legacySave();
+  const speed = st.spd || 1;
+  st.busy = true; busy(true, "Đang chuẩn bị lưu video…");
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(R.file);
+  const cleanup = () => { try { v.pause(); } catch (e) {} v.onended = v.onerror = null; URL.revokeObjectURL(v.src); };
+  try { await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("không đọc được video")); setTimeout(() => rej(new Error("video tải quá lâu")), 30000); }); }
+  catch (e) { cleanup(); busy(false); st.busy = false; toast("Lỗi khi mở video: " + e.message); return; }
+  const vw = v.videoWidth, vh = v.videoHeight, sc = Math.min(1, 1280 / Math.max(vw, vh)), w = even(vw * sc), h = even(vh * sc), FPS = 30;
+  const W = await mp4Writer(w, h, FPS);
+  busy(false);
+  if (!W) { cleanup(); st.busy = false; return legacySave(); }
+  const fr = R.frames, sa = R.best.im.s;   // khung rác lưu theo toạ độ ảnh lúc quét (hệ số sa)
+  const end = R.partial ? R.upTo : isFinite(v.duration) && v.duration > 0 ? v.duration : R.dur;
+  const off = document.createElement("canvas"); off.width = w; off.height = h;
+  const og = off.getContext("2d"), cv = $("cv"), g = cv.getContext("2d"); cv.width = w; cv.height = h;
+  const k = Math.max(1, Math.min(w, h) / 600);   // nét vẽ, cỡ chữ theo cỡ video lưu (đọc rõ khi xem toàn màn hình)
+  let idx = -1;
+  const drawAt = (T) => { // khung hình ở giây T + kết quả nhận dạng gần nhất trước đó
+    while (idx + 1 < fr.length && fr[idx + 1].t <= T + 0.02) idx++;
+    const raw = idx >= 0 ? shown(fr[idx].raw) : [];
+    og.drawImage(v, 0, 0, w, h);
+    drawBoxes(og, v, w, h, raw.map((b) => [b[0] / sa, b[1] / sa, b[2] / sa, b[3] / sa, b[4], b[5]]), w / vw, k);
+    exBadge(og, st.focus == null ? raw.length : raw.filter((b) => b[5] === st.focus).length, k);
+    g.drawImage(off, 0, 0);
+  };
+  const E = { cancel: false }; st.ex = E; exportUi(true);
+  $("caption").textContent = `Đang lưu video kết quả${speed < 1 ? " (chậm ½)" : ""} · dựng lại từng khung hình theo đúng nhịp video gốc`;
+  const prog = (T) => { const p = Math.min(1, T / Math.max(end, 1e-3)); $("vfill").style.width = (p * 100).toFixed(1) + "%"; $("vtime").textContent = `Đang lưu ${Math.round(p * 100)}% · ${fmtT(T)} / ${fmtT(end)}`; };
+  let lastT = -1, rate = 1, skips = 0, seen = 0, lastPF = -1, failed = null, calls = 0;
+  const put = (T) => { drawAt(T); if (W.add(off, T / speed)) lastT = T; prog(T); };
+  try { put(0); } catch (e) { failed = e; }   // khung đầu tiên, trước khi phát
+  if (!failed) await new Promise((resolve) => {
+    let done = false, useRaf = !v.requestVideoFrameCallback;
+    const fin = () => { if (!done) { done = true; resolve(); } };
+    const step = (now, md) => {
+      if (done) return;
+      calls++;
+      if (E.cancel || W.err) return fin();
+      const T = md ? md.mediaTime : v.currentTime;
+      if (md) { if (lastPF >= 0 && md.presentedFrames - lastPF > 1) skips++; lastPF = md.presentedFrames; }
+      if (T > end + 1e-3) return fin();
+      if (T >= lastT + 1 / FPS - 0.004) { try { put(T); } catch (e) { failed = e; return fin(); } }
+      if (++seen % 30 === 0) { // máy không kịp (bỏ sót khung) thì phát chậm lại cho đủ khung
+        if (skips > 3 && rate > 0.25) { rate = Math.max(0.25, rate * 0.6); v.playbackRate = rate; }
+        skips = 0;
+      }
+      if (W.queue() > 6 && !v.paused) { v.pause(); W.drain(2).then(() => { if (!done && !E.cancel) v.play().catch(() => {}); }); }
+      next();
+    };
+    const next = () => (useRaf ? requestAnimationFrame((t) => step(t, null)) : v.requestVideoFrameCallback(step));
+    v.onended = () => setTimeout(fin, 300);
+    v.onerror = () => { failed = new Error("lỗi khi đọc video"); fin(); };
+    next();
+    v.play().catch((e) => { failed = e; fin(); });
+    // trình duyệt không báo từng khung cho video ẩn thì chuyển sang đọc theo khung màn hình
+    setTimeout(() => { if (!done && !useRaf && calls === 0 && !v.paused) { useRaf = true; next(); } }, 1500);
+  });
+  exportUi(false); st.ex = null; cleanup();
+  try {
+    if (failed || W.err) throw failed || W.err;
+    if (E.cancel) { W.abort(); toast("Đã dừng lưu video."); }
+    else {
+      busy(true, "Đang hoàn tất video…");
+      const blob = await W.finish();
+      busy(false);
+      await saveFile(`racnoi_video_ketqua_${stamp()}${speed < 1 ? "_cham" : ""}.mp4`, blob);
+      if (R.partial) setTimeout(() => toast(`Video kết quả chỉ tới ${fmtT(end)} vì lần quét đã dừng ở đó.`), 4500);
+    }
+  } catch (e) { W.abort(); busy(false); toast("Không lưu được video: " + (e.message || e)); }
+  st.busy = false; show(); renderVideo();
+}
 $("vPlay").addEventListener("click", () => { const V = st.vp; if (!V) return; if (V.v.paused || V.v.ended) V.v.play().catch((e) => toast("Không phát được: " + (e.message || e))); else V.v.pause(); vProgress(V); });
 function seekBar(ev) {
   const V = st.vp; if (!V || V.rec) return;
@@ -880,9 +1052,15 @@ let dl = null; if (window.claude && window.claude.use) window.claude.use("downlo
 async function saveNative(name, blob) {
   // Trong ứng dụng APK (Capacitor): ghi vào thư mục Tài liệu/RacNoi của điện thoại
   const FS = window.Capacitor.Plugins.Filesystem;
-  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  const b64 = (part) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(part); });
+  const CH = 3 * 1024 * 1024; // bội số của 3 byte: từng phần mã base64 độc lập, ghép nối được
   for (const directory of ["DOCUMENTS", "EXTERNAL"]) {
-    try { await FS.writeFile({ path: "RacNoi/" + name, data: b64, directory, recursive: true }); toast((directory === "DOCUMENTS" ? "Đã lưu vào Tài liệu/RacNoi/" : "Đã lưu vào bộ nhớ ứng dụng/RacNoi/") + name); return; } catch (e) { console.warn(e); }
+    try {
+      const path = "RacNoi/" + name;
+      await FS.writeFile({ path, data: await b64(blob.slice(0, CH)), directory, recursive: true });
+      for (let o = CH; o < blob.size; o += CH) await FS.appendFile({ path, data: await b64(blob.slice(o, o + CH)), directory });
+      toast((directory === "DOCUMENTS" ? "Đã lưu vào Tài liệu/RacNoi/" : "Đã lưu vào bộ nhớ ứng dụng/RacNoi/") + name); return;
+    } catch (e) { console.warn(e); }
   }
   toast("Không lưu được tệp.");
 }
@@ -972,10 +1150,11 @@ async function startLive() {
     if (!L.run) return;
     const vw = v.videoWidth, vh = v.videoHeight;
     if (vw) {
-      const s = Math.min(1, 960 / Math.max(vw, vh)), w = Math.round(vw * s), h = Math.round(vh * s);
+      const s = Math.min(1, 960 / Math.max(vw, vh)), w = even(vw * s), h = even(vh * s);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       L.s = s; g.drawImage(v, 0, 0, w, h);
       drawBoxes(g, v, w, h, shown(L.boxes), s);
+      if (L.wrec) feedWriter(L, cv);
     }
     if (L.rec) { const sec = Math.floor((Date.now() - L.recT0) / 1000); if (sec !== lastSec) { lastSec = sec; recLabel(); } }
     L.raf = requestAnimationFrame(frame);
@@ -1019,7 +1198,7 @@ async function stopLive() {
   if (st.cur && st.cur.name === "Khung hình từ camera") show();
 }
 $("bLive").addEventListener("click", startLive);
-$("liveStop").addEventListener("click", () => (st.vp ? finishVideo(true) : stopLive()));
+$("liveStop").addEventListener("click", () => (st.ex ? (st.ex.cancel = true) : st.vp ? finishVideo(true) : stopLive()));
 $("recBtn").addEventListener("click", () => { if (st.vp) videoRecord(); else if (st.live) { if (st.live.rec) st.live.rec.stop(); else startRecorder(st.live, "racnoi_truc_tiep"); } });
 
 (async () => {
