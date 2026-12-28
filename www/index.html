@@ -40,16 +40,15 @@ button{font:inherit;color:inherit}
 .cvwrap>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d1a18;pointer-events:none}
 .photo canvas.ovl{position:relative;z-index:1;background:transparent}
 .vband{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--lv,#15803d);color:#fff;transition:background .3s}
-.vband strong{font-size:clamp(40px,7vw,54px);line-height:.95;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .vband .vt{display:grid;line-height:1.2}
-.vband .vt b{font-size:17px;font-weight:800}
-.vband .vt span{font-size:13px;opacity:.9}
+.vband .vt b{font-size:clamp(21px,4.6vw,27px);font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.vband .vt span{font-size:12.5px;font-weight:600;opacity:.92}
 .vband em{margin-left:auto;font-style:normal;font-size:12.5px;opacity:.9;text-align:right;white-space:nowrap}
 .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3}
 .ibtn{border:0;background:#000000a0;color:#fff;border-radius:999px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ibtn svg{width:16px;height:16px}
 .ibtn{white-space:nowrap}
-@media(max-width:480px){#lblTxt{display:none}.ibtn{padding:0 10px}.vband em{white-space:normal;max-width:34%;font-size:11.5px}.vband .vt b{font-size:16px}}
+@media(max-width:480px){#lblTxt{display:none}.ibtn{padding:0 10px}.vband em{white-space:normal;max-width:34%;font-size:11.5px}.vband .vt b{font-size:21px}}
 .livestop{background:#dc2626}
 .rec[aria-pressed=true]{background:#dc2626;animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{background:#7f1d1d}}
@@ -75,7 +74,7 @@ button{font:inherit;color:inherit}
 .act svg{width:22px;height:22px;flex:none}
 .act.shoot{background:var(--act);border-color:var(--act);color:#fff}
 .act:active{transform:translateY(1px)}
-.act:focus-within,.act:focus-visible,.sbtn:focus-visible,.seg button:focus-visible,.ibtn:focus-visible,.crow:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.act:focus-within,.act:focus-visible,.sbtn:focus-visible,.seg button:focus-visible,.ibtn:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .vis{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
 .right{display:grid;gap:14px}
@@ -83,26 +82,18 @@ button{font:inherit;color:inherit}
 .card h3{font-size:16px;margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:8px}
 .card h3 small{margin-left:auto;font-weight:500;font-size:12.5px;color:var(--mute)}
 .gauge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:relative;margin-top:22px}
-.gauge div{height:12px}
+.gauge div{height:12px;transition:opacity .3s}
+.gauge div:not(.on){opacity:.3}
 .gauge div:first-child{border-radius:9px 0 0 9px}.gauge div:last-child{border-radius:0 9px 9px 0}
 .gauge .mk{position:absolute;top:-20px;transform:translateX(-50%);transition:left .35s;font-size:0}
 .gauge .mk::before{content:"";display:block;width:0;height:0;border:8px solid transparent;border-top:11px solid var(--ink)}
 .gl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px;font-size:12px;color:var(--mute);text-align:center}
-.gl b{display:block;color:var(--ink);font-size:12.5px}
+.gl span{font-weight:600;transition:color .3s}
+.gl span.on{color:var(--ink);font-weight:800;font-size:13px}
 .msg{margin:12px 0 0;font-size:15px}
 .meta{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
 .stack{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--soft);margin-bottom:8px}
 .stack i{display:block;height:100%}
-.crow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:8px 8px;cursor:pointer}
-.crow:hover{background:var(--soft)}
-.crow[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--c)}
-.crow.dim{opacity:.45}
-.crow .sw{width:14px;height:14px;border-radius:4px}
-.crow .nm{font-size:14.5px;font-weight:500}
-.crow .mb{height:6px;border-radius:9px;background:var(--soft);margin-top:4px;overflow:hidden}
-.crow .mb i{display:block;height:100%;border-radius:9px}
-.crow .ct{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
-.crow .ct small{font-weight:500;color:var(--mute);font-size:12px;margin-left:4px}
 .hint{font-size:12.5px;color:var(--mute);margin:6px 2px 0}
 .set{display:grid;gap:14px}
 .lab{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
@@ -127,12 +118,6 @@ details.more[open] summary{margin-bottom:10px}
 .btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer}
 .btn2 svg{width:18px;height:18px}
 .btn2.main{background:var(--water2);border-color:var(--water2);color:#fff}
-details.list summary{cursor:pointer;font-weight:700;font-size:15px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
-th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
-th{font-weight:600;color:var(--mute);font-size:12.5px}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .sec{padding-block:4px 30px}
 .sec h2{font-size:clamp(22px,3vw,28px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
@@ -140,6 +125,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .tile strong{display:block;font-size:28px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
 .tile span{font-size:12.5px;color:var(--mute)}
+.tile strong.tx{font-size:22px;line-height:1.25;color:var(--c,var(--ink))}
+.tile .stack{margin:8px 0 6px}
 .wide{grid-column:1/-1;font-size:13.5px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .th{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0;overflow:hidden;cursor:pointer}
@@ -150,6 +137,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .timeline{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line);padding-top:8px}
 .timeline i{flex:1;min-width:2px;border-radius:3px 3px 0 0}
 .tl-ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.tl-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:8px}
+.tl-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .foot{border-top:1px solid var(--line);padding-block:20px 130px;font-size:13.5px;color:var(--mute)}
 .foot p{margin:0 0 6px;max-width:80ch}
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f1f1d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw;box-shadow:0 6px 20px #0005}
@@ -207,7 +196,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <p id="busyText">AI đang tìm rác…</p>
       </div>
       <div class="vprog" id="vprog" hidden><div class="vbar" id="vbar" role="slider" aria-label="Vị trí trong video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="vfill"></i></div><span id="vtime">0:00 / 0:00</span></div>
-      <div class="vband" id="vband"><strong id="count">0</strong><div class="vt"><b id="lvPill">Đang xem</b><span>vật thể rác được tìm thấy</span></div><em id="onMeta"></em></div>
+      <div class="vband" id="vband"><div class="vt"><span>Mức độ ô nhiễm</span><b id="lvPill">Đang xem</b></div><em id="onMeta"></em></div>
     </div>
     <div class="sub"><span id="caption"><b>Ảnh mẫu 1</b> · kênh rạch rác dày đặc</span>
       <div class="samples"><span>Thử ảnh mẫu:</span><button class="sbtn" id="s0" aria-pressed="true">1</button><button class="sbtn" id="s1" aria-pressed="false">2</button></div>
@@ -222,17 +211,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <section class="right" aria-label="Kết quả">
     <div class="card">
-      <h3>Mức độ ô nhiễm <small id="lvName"></small></h3>
+      <h3>Mức độ ô nhiễm</h3>
       <div class="gauge" id="gauge"><div style="background:#16a34a"></div><div style="background:#ca8a04"></div><div style="background:#ea580c"></div><div style="background:#dc2626"></div><span class="mk" id="mk">▼</span></div>
-      <div class="gl"><span><b>Sạch</b>0</span><span><b>Nhẹ</b>1–3</span><span><b>Trung bình</b>4–7</span><span><b>Nặng</b>trên 7</span></div>
+      <div class="gl" id="gl"><span>Sạch</span><span>Nhẹ</span><span>Trung bình</span><span>Nặng</span></div>
       <p class="msg" id="lvMsg"></p>
       <p class="meta" id="meta"></p>
-    </div>
-    <div class="card">
-      <h3 id="compTitle">Thành phần rác <small id="compHint">chạm để lọc</small></h3>
-      <div class="stack" id="stackBar"></div>
-      <div id="comp"></div>
-      <p class="hint" id="focusHint" hidden></p>
     </div>
     <div class="card set">
       <h3>Tùy chỉnh</h3>
@@ -261,7 +244,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <button class="btn2" id="saveCsv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>Xuất bảng CSV</button>
       </div>
     </div>
-    <div class="card"><details class="list"><summary>Danh sách vật thể (<span id="listN">0</span>)</summary><div class="scroll"><table><thead><tr><th>#</th><th>Loại rác</th><th class="n">Tin cậy</th><th class="n">Kích thước</th></tr></thead><tbody id="list"></tbody></table></div></details></div>
   </section>
 </main>
 
@@ -272,9 +254,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </section>
 
 <section class="wrap pad sec" id="videoSec" hidden>
-  <h2>Video: số rác theo thời gian</h2>
+  <h2>Video: mức độ ô nhiễm theo thời gian</h2>
   <div class="tiles" id="vTiles"></div>
-  <div class="card"><h3>Số vật thể trong suốt video <small>cột cao nhất trong mỗi khoảng</small></h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0:00</span><span id="tlEnd"></span></div>
+  <div class="card"><h3>Mức độ ô nhiễm trong suốt video <small>mức cao nhất trong mỗi khoảng</small></h3><div class="timeline" id="tl"></div><div class="tl-ax"><span>0:00</span><span id="tlEnd"></span></div><div class="tl-lg" id="tlLg"></div>
     <div class="vacts"><button class="btn2" id="vReplay" type="button">▶ Xem lại cả video có khung rác</button><button class="btn2 main" id="vSave" type="button">● Lưu video kết quả</button><div class="seg vspd" id="segSpd" role="group" aria-label="Tốc độ của video lưu ra"><button type="button" data-v="1" aria-pressed="true">Tốc độ gốc</button><button type="button" data-v="0.5" aria-pressed="false">Chậm ½</button></div></div>
   </div>
 </section>
@@ -534,7 +516,7 @@ function draw(im, boxes) {
   const cv = $("cv"), g = cv.getContext("2d");
   cv.width = im.w; cv.height = im.h; g.drawImage(im.canvas, 0, 0);
   drawBoxes(g, im.canvas, im.w, im.h, boxes, 1);
-  cv.setAttribute("aria-label", `Ảnh đã khoanh ${boxes.length} vật thể rác`);
+  cv.setAttribute("aria-label", "Ảnh đã khoanh vùng rác");
 }
 // Vẽ khung lên ngữ cảnh g; src là ảnh nền (để làm sáng vùng đang lọc); sc là hệ số đổi toạ độ khung → toạ độ canvas
 function drawBoxes(g, src, W, H, boxes, sc, kOv) {
@@ -569,7 +551,7 @@ function drawCluster(g, W, H, vis, k) {
   const x2 = Math.min(W, Math.max(...vis.map((b) => b[2])) + pad), y2 = Math.min(H, Math.max(...vis.map((b) => b[3])) + pad);
   g.save();
   g.lineWidth = lw; g.strokeStyle = "#ef1c1c"; g.strokeRect(x1 + lw / 2, y1 + lw / 2, x2 - x1 - lw, y2 - y1 - lw);
-  const t = `Cụm rác tập trung · ${vis.length} vật thể`, fs = Math.round(Math.max(11, 13.5 * k));
+  const t = "Cụm rác tập trung", fs = Math.round(Math.max(11, 13.5 * k));
   g.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
   const tw = g.measureText(t).width + fs * 0.8, th = fs * 1.5;
   let ty = y1 - th; if (ty < 0) ty = Math.min(H - th, y2); // không đủ chỗ phía trên thì ghi ngay dưới khung
@@ -578,35 +560,14 @@ function drawCluster(g, W, H, vis, k) {
   g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.4, ty + fs * 0.25);
   g.restore();
 }
-function gaugePos(n) { // vị trí mũi tên trên thang 4 nấc
-  if (n <= 0) return 12.5;
-  if (n <= 3) return 25 + ((n - 1) / 2) * 25 * 0.7 + 25 * 0.15;
-  if (n <= 7) return 50 + ((n - 4) / 3) * 25 * 0.7 + 25 * 0.15;
-  return 75 + Math.min(1, (n - 8) / 16) * 25 * 0.8 + 25 * 0.1;
-}
-function renderPanel(boxes, meta, title, onMeta) {
-  const sm = C.summarize(boxes), lv = sm.level;
-  $("lvPill").textContent = lv.name; $("vband").style.setProperty("--lv", lv.color);
-  $("count").textContent = sm.total; $("onMeta").textContent = onMeta || "";
-  $("lvName").textContent = sm.total + " vật thể";
-  $("mk").style.left = gaugePos(sm.total) + "%"; $("mk").textContent = lv.name;
+function renderPanel(boxes, meta, onMeta) { // chỉ hiện mức độ ô nhiễm, không hiện số vật thể
+  const lv = C.summarize(boxes).level, li = C.LEVELS.indexOf(lv);
+  $("lvPill").textContent = lv.name; $("vband").style.setProperty("--lv", lv.color); $("onMeta").textContent = onMeta || "";
+  $("mk").style.left = 12.5 + 25 * li + "%"; $("mk").textContent = lv.name;
+  $("gauge").querySelectorAll("div").forEach((d, i) => d.classList.toggle("on", i === li));
+  $("gl").querySelectorAll("span").forEach((x, i) => x.classList.toggle("on", i === li));
   $("lvMsg").textContent = lv.msg; $("meta").textContent = meta || "";
-  $("compTitle").firstChild.textContent = (title || "Thành phần rác") + " ";
-  renderComp(sm.counts);
-  $("listN").textContent = sm.total;
-  $("list").innerHTML = boxes.map((b, i) => `<tr><td>${i + 1}</td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${C.CLASSES[b[5]].color}"></span>${C.CLASSES[b[5]].vi}</td><td class="n">${Math.round(b[4] * 100)}%</td><td class="n">${Math.round(b[2] - b[0])}×${Math.round(b[3] - b[1])}</td></tr>`).join("") || `<tr><td colspan="4">Không có vật thể nào.</td></tr>`;
 }
-function renderComp(counts) {
-  const tot = counts.reduce((a, b) => a + b, 0), mx = Math.max(1, ...counts);
-  $("stackBar").innerHTML = tot ? C.CLASSES.map((c, i) => counts[i] ? `<i style="width:${(counts[i] / tot) * 100}%;background:${c.color}" title="${c.vi}: ${counts[i]}"></i>` : "").join("") : "";
-  $("comp").innerHTML = C.CLASSES.map((c, i) => `<button class="crow${st.focus != null && st.focus !== i ? " dim" : ""}" type="button" data-i="${i}" aria-pressed="${st.focus === i}" style="--c:${c.color}"><span class="sw" style="background:${c.color}"></span><span><span class="nm">${c.vi}</span><span class="mb"><i style="width:${(counts[i] / mx) * 100}%;background:${c.color}"></i></span></span><span class="ct">${counts[i]}<small>${tot ? Math.round((counts[i] / tot) * 100) + "%" : ""}</small></span></button>`).join("");
-  $("focusHint").hidden = st.focus == null;
-  if (st.focus != null) $("focusHint").textContent = `Đang chỉ hiện “${C.CLASSES[st.focus].vi}” trên ảnh. Chạm lại để hiện tất cả.`;
-}
-$("comp").addEventListener("click", (e) => {
-  const b = e.target.closest(".crow"); if (!b) return;
-  const i = +b.dataset.i; st.focus = st.focus === i ? null : i; refreshView();
-});
 $("lblBtn").addEventListener("click", () => { st.labels = !st.labels; $("lblBtn").setAttribute("aria-pressed", String(st.labels)); $("lblTxt").textContent = st.labels ? "Ẩn nhãn" : "Hiện nhãn"; refreshView(); });
 function show() {
   const c = st.cur; if (!c) return;
@@ -614,7 +575,7 @@ function show() {
   draw(c.im, boxes);
   const where = c.pre ? "" : c.where ? " · " + whereLbl(c.where) : "";
   const how = `${c.passes > 1 ? "quét kỹ " + c.passes + " lượt" : "1 lượt"} · ảnh ${c.size} · ${fmt(c.ms / 1000, 1)} giây${c.pre ? " (tính sẵn)" : ""}${where}`;
-  renderPanel(boxes, `Độ nhạy ${fmt(st.conf)} · ${how}`, null, c.pre ? "tính sẵn" : `${fmt(c.ms / 1000, 1)} giây`);
+  renderPanel(boxes, `Độ nhạy ${fmt(st.conf)} · ${how}`, c.pre ? "tính sẵn" : `${fmt(c.ms / 1000, 1)} giây`);
   $("caption").innerHTML = ""; const b = document.createElement("b"); b.textContent = c.name; $("caption").append(b, document.createTextNode(c.note ? " · " + c.note : ""));
 }
 const setSamplePressed = (i) => document.querySelectorAll(".samples .sbtn").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
@@ -675,10 +636,10 @@ async function openFiles(files) {
 }
 function renderBatch() {
   const B = st.batch; if (!B.length) return;
-  const sums = B.map((e) => C.summarize(shown(e.raw))), withT = sums.filter((s) => s.total > 0).length, tot = sums.reduce((a, s) => a + s.total, 0);
-  const high = sums.filter((s) => s.level.key === "high").length;
-  $("batchTiles").innerHTML = [[B.length, "ảnh đã phân tích"], [Math.round((withT / B.length) * 100) + "%", "ảnh có rác"], [tot, "vật thể rác"], [high, "ảnh ô nhiễm nặng"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("");
-  $("thumbs").innerHTML = B.map((e, i) => `<button class="th" data-i="${i}" aria-current="${st.cur && st.cur.batchIdx === i}"><img alt="" src="${e.thumb}"><div><span>${sums[i].total} vật thể</span><em style="background:${sums[i].level.color}">${SHORT[sums[i].level.key]}</em></div></button>`).join("");
+  const sums = B.map((e) => C.summarize(shown(e.raw))), withT = sums.filter((s) => s.total > 0).length;
+  const med = sums.filter((s) => s.level.key === "medium").length, high = sums.filter((s) => s.level.key === "high").length;
+  $("batchTiles").innerHTML = [[B.length, "ảnh đã phân tích"], [Math.round((withT / B.length) * 100) + "%", "ảnh có rác"], [med, "ảnh ô nhiễm trung bình"], [high, "ảnh ô nhiễm nặng"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("");
+  $("thumbs").innerHTML = B.map((e, i) => `<button class="th" data-i="${i}" aria-current="${st.cur && st.cur.batchIdx === i}"><img alt="" src="${e.thumb}"><div><span>Ảnh ${i + 1}</span><em style="background:${sums[i].level.color}">${SHORT[sums[i].level.key]}</em></div></button>`).join("");
   $("thumbs").querySelectorAll(".th img").forEach((img, i) => (img.alt = B[i].name));
 }
 $("thumbs").addEventListener("click", async (ev) => {
@@ -894,7 +855,7 @@ async function openVideo(file, opts = {}) {
       const now = performance.now();
       if (now - V.lastPanel > 500) {
         V.lastPanel = now;
-        renderPanel(shown(V.boxes), `Video · AI ở ${whereLbl(V.where)} · ảnh ${V.size} · độ nhạy ${fmt(st.conf)} · đã xem ${V.hist.length} lượt`, null, `● ${fmt(1000 / Math.max(1, V.ms), 1)} lần/giây`);
+        renderPanel(shown(V.boxes), `Video · AI ở ${whereLbl(V.where)} · ảnh ${V.size} · độ nhạy ${fmt(st.conf)} · đã xem ${V.hist.length} lượt`, `● ${fmt(1000 / Math.max(1, V.ms), 1)} lần/giây`);
       }
       await sleep(yieldMs());
     }
@@ -940,21 +901,22 @@ async function finishVideo(byUser) {
 }
 function renderVideo() {
   const V = st.video; if (!V) return;
-  const counts = V.frames.map((f) => shown(f.raw).length), mean = counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length), mx = Math.max(0, ...counts);
-  const comp = C.CLASSES.map(() => 0); V.frames.forEach((f) => shown(f.raw).forEach((b) => comp[b[5]]++));
+  const counts = V.frames.map((f) => shown(f.raw).length), mx = Math.max(0, ...counts);
+  const LV = C.LEVELS, li = counts.map((n) => LV.indexOf(C.level(n))), share = LV.map((_, k) => li.filter((x) => x === k).length / Math.max(1, li.length));
+  let mo = 0; share.forEach((v, k) => { if (v >= share[mo]) mo = k; });   // mức gặp nhiều nhất (bằng nhau thì lấy mức nặng hơn)
+  const most = LV[mo], worst = C.level(mx);
   $("videoSec").hidden = false;
-  const tot = comp.reduce((a, b) => a + b, 0);
-  $("vTiles").innerHTML = [[counts.length, "lượt AI nhận dạng trong video"], [fmt(V.rate, 1), "lượt mỗi giây (" + whereLbl(V.where) + ")"], [fmt(mean, 1), "vật thể trung bình mỗi lượt"], [mx, "vật thể ở lúc nhiều nhất"], [fmtT(V.dur), "độ dài video"]].map(([v, l]) => `<div class="tile"><strong>${v}</strong><span>${l}</span></div>`).join("")
-    + `<div class="tile wide">Cộng dồn các lượt: ${C.CLASSES.map((c, i) => `${c.vi} ${comp[i]}`).join(" · ")} (tổng ${tot} lượt khung)${V.partial ? ` · <b>Video mới xem tới ${fmtT(V.upTo)}</b>` : ""}</div>`;
-  // Trục thời gian của CẢ video: chia thành các khoảng, mỗi cột là số vật thể nhiều nhất trong khoảng đó
-  const nb = Math.max(12, Math.min(120, Math.round(V.dur))), bins = new Array(nb).fill(-1);
-  V.frames.forEach((f, i) => { const k = Math.min(nb - 1, Math.floor((f.t / Math.max(V.dur, 1e-6)) * nb)); bins[k] = Math.max(bins[k], counts[i]); });
-  const top = Math.max(1, mx), bw = V.dur / nb;
-  $("tl").innerHTML = bins.map((c, k) => c < 0 ? `<i class="nod" title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: chưa xem" style="height:2%"></i>` : `<i title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: ${c} vật thể" style="height:${Math.max(2, (c / top) * 100)}%;background:${C.level(c).color}"></i>`).join("");
+  $("vTiles").innerHTML = [[SHORT[most.key], "mức gặp nhiều nhất trong video", most.color], [SHORT[worst.key], "mức cao nhất gặp trong video", worst.color], [counts.length, "lượt AI nhận dạng trong video"], [fmt(V.rate, 1), "lượt mỗi giây (" + whereLbl(V.where) + ")"], [fmtT(V.dur), "độ dài video"]]
+    .map(([v, l, c]) => `<div class="tile"><strong${c ? ` class="tx" style="--c:${c}"` : ""}>${v}</strong><span>${l}</span></div>`).join("")
+    + `<div class="tile wide">Tỉ lệ các lượt nhận dạng theo mức ô nhiễm<div class="stack">${LV.map((l, k) => share[k] ? `<i style="width:${share[k] * 100}%;background:${l.color}" title="${l.name}: ${Math.round(share[k] * 100)}%"></i>` : "").join("")}</div>${LV.map((l, k) => `${SHORT[l.key]} ${Math.round(share[k] * 100)}%`).join(" · ")}${V.partial ? ` · <b>Video mới xem tới ${fmtT(V.upTo)}</b>` : ""}</div>`;
+  // Trục thời gian của CẢ video: chia thành các khoảng, mỗi cột là mức ô nhiễm cao nhất trong khoảng đó
+  const nb = Math.max(12, Math.min(120, Math.round(V.dur))), bins = new Array(nb).fill(-1), HT = [12, 40, 70, 100], bw = V.dur / nb;
+  V.frames.forEach((f, i) => { const k = Math.min(nb - 1, Math.floor((f.t / Math.max(V.dur, 1e-6)) * nb)); bins[k] = Math.max(bins[k], li[i]); });
+  $("tl").innerHTML = bins.map((c, k) => c < 0 ? `<i class="nod" title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: chưa xem" style="height:2%"></i>` : `<i title="${fmtT(k * bw)}–${fmtT((k + 1) * bw)}: ${LV[c].name}" style="height:${HT[c]}%;background:${LV[c].color}"></i>`).join("");
   $("tlEnd").textContent = fmtT(V.dur);
+  $("tlLg").innerHTML = LV.map((l) => `<span><i style="background:${l.color}"></i>${SHORT[l.key]}</span>`).join("");
   $("vSave").hidden = !canRecord(); $("segSpd").hidden = !canEncode();
-  const sm = C.level(Math.round(mean));
-  renderPanel(shown(V.best.raw), `Cả video: trung bình ${fmt(mean, 1)} vật thể mỗi lượt (“${sm.name}”). Ảnh đang xem là khung giây ${fmt(V.best.t, 1)}.`, "Thành phần rác ở khung này", `giây ${fmt(V.best.t, 1)}`);
+  renderPanel(shown(V.best.raw), `Cả video: gặp nhiều nhất mức “${most.name}” (${Math.round(share[mo] * 100)}% lượt nhận dạng), cao nhất “${worst.name}”. Ảnh đang xem là khung nhiều rác nhất, ở giây ${fmt(V.best.t, 1)}.`, `giây ${fmt(V.best.t, 1)}`);
 }
 $("vReplay").addEventListener("click", () => { if (st.video && st.video.file) openVideo(st.video.file); });
 $("vSave").addEventListener("click", () => { if (st.video && st.video.file) exportVideo(); });
@@ -976,11 +938,11 @@ function legacySave() {
   toast("Máy này chưa hỗ trợ dựng video từng khung; video sẽ được quay lại theo thời gian thực.");
   openVideo(st.video.file, { record: true });
 }
-function exBadge(g, n, k) {
-  const t = `Rác: ${n}`, fs = Math.round(16 * k), pad = Math.round(8 * k);
+function exBadge(g, lv, k) { // mức ô nhiễm của khung hình, ở góc trên bên trái video lưu ra
+  const t = lv.name, fs = Math.round(16 * k), pad = Math.round(8 * k);
   g.save(); g.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; g.textBaseline = "top";
   const tw = g.measureText(t).width + 2 * pad, th = fs + Math.round(1.2 * pad);
-  g.fillStyle = "rgba(0,0,0,.55)"; g.beginPath(); g.roundRect ? g.roundRect(pad, pad, tw, th, th / 3) : g.rect(pad, pad, tw, th); g.fill();
+  g.globalAlpha = 0.9; g.fillStyle = lv.color; g.beginPath(); g.roundRect ? g.roundRect(pad, pad, tw, th, th / 3) : g.rect(pad, pad, tw, th); g.fill(); g.globalAlpha = 1;
   g.fillStyle = "#fff"; g.fillText(t, 2 * pad, pad + Math.round(0.6 * pad));
   g.restore();
 }
@@ -1008,7 +970,7 @@ async function exportVideo() {
     const raw = idx >= 0 ? shown(fr[idx].raw) : [];
     og.drawImage(v, 0, 0, w, h);
     drawBoxes(og, v, w, h, raw.map((b) => [b[0] / sa, b[1] / sa, b[2] / sa, b[3] / sa, b[4], b[5]]), w / vw, k);
-    exBadge(og, st.focus == null ? raw.length : raw.filter((b) => b[5] === st.focus).length, k);
+    exBadge(og, C.level(raw.length), k);
     g.drawImage(off, 0, 0);
   };
   const E = { cancel: false }; st.ex = E; exportUi(true);
@@ -1195,7 +1157,7 @@ async function startLive() {
       const now = performance.now();
       if (now - L.lastPanel > 500) {
         L.lastPanel = now;
-        renderPanel(shown(L.boxes), `Trực tiếp · AI ở ${whereLbl(L.where)} · ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, null, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
+        renderPanel(shown(L.boxes), `Trực tiếp · AI ở ${whereLbl(L.where)} · ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
       }
       await sleep(yieldMs());
     }
