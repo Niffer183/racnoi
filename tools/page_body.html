@@ -40,15 +40,16 @@ button{font:inherit;color:inherit}
 .cvwrap>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d1a18;pointer-events:none}
 .photo canvas.ovl{position:relative;z-index:1;background:transparent}
 .vband{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--lv,#15803d);color:#fff;transition:background .3s}
-.vband .vt{display:grid;line-height:1.2}
+.vband .vt{display:grid;line-height:1.2;flex:1;min-width:0}
 .vband .vt b{font-size:clamp(21px,4.6vw,27px);font-weight:800;line-height:1.15;letter-spacing:-.01em}
-.vband .vt span{font-size:12.5px;font-weight:600;opacity:.92}
-.vband em{margin-left:auto;font-style:normal;font-size:12.5px;opacity:.9;text-align:right;white-space:nowrap}
+.vband .vt span{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600}
+.vband .vt span i{font-style:normal;opacity:.92}
+.vband em{font-style:normal;font-weight:500;font-size:12px;opacity:.9;text-align:right;white-space:nowrap}
 .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3}
 .ibtn{border:0;background:#000000a0;color:#fff;border-radius:999px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ibtn svg{width:16px;height:16px}
 .ibtn{white-space:nowrap}
-@media(max-width:480px){#lblTxt{display:none}.ibtn{padding:0 10px}.vband em{white-space:normal;max-width:34%;font-size:11.5px}.vband .vt b{font-size:21px}}
+@media(max-width:480px){#lblTxt{display:none}.ibtn{padding:0 10px}.vband em{font-size:11.5px}.vband .vt b{font-size:21px}}
 .livestop{background:#dc2626}
 .rec[aria-pressed=true]{background:#dc2626;animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{background:#7f1d1d}}
@@ -88,8 +89,8 @@ button{font:inherit;color:inherit}
 .gauge .mk{position:absolute;top:-20px;transform:translateX(-50%);transition:left .35s;font-size:0}
 .gauge .mk::before{content:"";display:block;width:0;height:0;border:8px solid transparent;border-top:11px solid var(--ink)}
 .gl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px;font-size:12px;color:var(--mute);text-align:center}
-.gl span{font-weight:600;transition:color .3s}
-.gl span.on{color:var(--ink);font-weight:800;font-size:13px}
+.gl span{font-weight:600;white-space:nowrap;transition:color .3s}
+.gl span.on{color:var(--ink);font-weight:800}
 .msg{margin:12px 0 0;font-size:15px}
 .meta{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
 .stack{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--soft);margin-bottom:8px}
@@ -196,7 +197,7 @@ details.more[open] summary{margin-bottom:10px}
         <p id="busyText">AI đang tìm rác…</p>
       </div>
       <div class="vprog" id="vprog" hidden><div class="vbar" id="vbar" role="slider" aria-label="Vị trí trong video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="vfill"></i></div><span id="vtime">0:00 / 0:00</span></div>
-      <div class="vband" id="vband"><div class="vt"><span>Mức độ ô nhiễm</span><b id="lvPill">Đang xem</b></div><em id="onMeta"></em></div>
+      <div class="vband" id="vband"><div class="vt"><span><i>Mức độ ô nhiễm</i><em id="onMeta"></em></span><b id="lvPill">Đang xem</b></div></div>
     </div>
     <div class="sub"><span id="caption"><b>Ảnh mẫu 1</b> · mặt nước sát bờ kè, rác rải rác</span>
       <div class="samples"><span>Thử ảnh mẫu:</span><button class="sbtn" id="s0" aria-pressed="true">1</button><button class="sbtn" id="s1" aria-pressed="false">2</button></div>
