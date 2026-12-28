@@ -234,7 +234,7 @@ details.more[open] summary{margin-bottom:10px}
       <details class="more"><summary>Nâng cao</summary>
         <span class="lab">Độ phân giải phân tích</span>
         <div class="seg" id="segRes"><button data-v="640" aria-pressed="false">Nhanh<small>640</small></button><button data-v="960" aria-pressed="true">Chuẩn<small>960</small></button><button data-v="1280" aria-pressed="false">Chi tiết<small>1280</small></button></div>
-        <p class="hint">Video và camera trực tiếp tự chọn cỡ ảnh theo tốc độ máy: Nhanh 320–480 · Chuẩn 480–800 · Chi tiết 640–960.</p>
+        <p class="hint">Video và camera trực tiếp tự chọn cỡ ảnh theo tốc độ máy: Nhanh 320–480 · Chuẩn 480–960 · Chi tiết 640–960 (chấp nhận quét chậm hơn).</p>
         <div id="engBox"><span class="lab" style="margin-top:12px">Bộ chạy AI trên điện thoại</span>
           <div class="seg" id="segEng"><button data-v="auto" aria-pressed="true">Tự động<small>GPU nếu được</small></button><button data-v="cpu" aria-pressed="false">CPU<small>WebAssembly</small></button><button data-v="gpu" aria-pressed="false">GPU<small>WebGPU</small></button></div>
           <p class="hint" id="engInfo"></p>
@@ -778,7 +778,8 @@ function recLabel() {
 /* ---------- Giữ khung rác ổn định giữa các lượt nhận dạng (video, camera, video lưu ra) ---------- */
 // Mỗi vật rác thành một "vệt": lượt sau khớp với vệt cũ theo độ chồng khung hoặc tâm gần nhau. Vật đứng yên thì vị trí khung
 // được làm mượt mạnh (khung không rung); vật trôi hoặc camera lia thì khung bám nhanh theo, và giữa hai lượt khung trượt mượt
-// tới vị trí mới thay vì nhảy cóc. Loại rác chọn theo phiếu của nhiều lượt (khỏi nhảy nhãn).
+// tới vị trí mới thay vì nhảy cóc (lượt đến dày thì trượt đều tốc độ, khỏi khựng). Cỡ khung được làm mượt riêng, mạnh hơn
+// vị trí, nên khung không đổi cỡ đột ngột khi mô hình khoanh lúc rộng lúc hẹp. Loại rác chọn theo phiếu của nhiều lượt.
 // Khung hiện khi vật được thấy lại (≥ 2 lượt và ≥ 1/4 số lượt gần đây) hoặc độ tin cậy ≥ 0,45, nên vật nhỏ lúc thấy lúc không
 // vẫn được khoanh. Lượt nào bỏ sót thì vẫn giữ khung thêm ≥ 0,7 giây (khung không chớp tắt).
 // Mức ô nhiễm xếp theo số khung trung vị trong 1 giây gần nhất, nên nhãn mức không nhảy qua lại.
@@ -804,7 +805,7 @@ function makeTracker() {
     if (!tr.p0) return tr.b;
     const k = Math.min(1, Math.max(0, (t - tr.ts) / tr.G));
     if (k >= 1) { tr.p0 = null; return tr.b; }
-    const e = k * (2 - k);
+    const e = tr.lin ? k : k * (2 - k);
     return [0, 1, 2, 3].map((i) => tr.p0[i] + (tr.b[i] - tr.p0[i]) * e);
   };
   const view = (t, conf) => T.filter((tr) => tr.on && t - tr.last <= holdOf(tr) && tr.s >= conf - 0.08).map((tr) => { const q = pos(tr, t); return [q[0], q[1], q[2], q[3], tr.s, tr.c]; });
@@ -815,11 +816,17 @@ function makeTracker() {
       if (U.length && t < U[U.length - 1] - 0.25) { T = []; U = []; Hc = []; }   // tua ngược thì làm lại từ đầu
       U.push(t); if (U.length > 40) U.shift();
       const win = holds()[2], lo = Math.max(MIN_CONF, conf - 0.1), D = dets.filter((d) => d[4] >= lo);
-      const G = Math.min(0.4, 0.9 * gap()), glide = G >= 0.04;   // lượt dày như mỗi khung hình thì khỏi trượt
-      const startGlide = (tr) => { if (glide) { tr.p0 = pos(tr, now).slice(); tr.ts = now; tr.G = G; } else tr.p0 = null; };
+      // trượt tới vị trí mới: lượt đến dày (< 0,15 giây) thì trượt đều trong đúng khoảng giữa hai lượt; lượt thưa thì trượt
+      // nhanh rồi chậm dần trong 0,9 khoảng đó; lượt dày như mỗi khung hình thì khỏi trượt
+      const g = gap(), fast = g < 0.15, G = Math.min(0.4, (fast ? 1 : 0.9) * g), glide = G >= 0.04;
+      const startGlide = (tr) => { if (glide) { tr.p0 = pos(tr, now).slice(); tr.ts = now; tr.G = G; tr.lin = fast; } else tr.p0 = null; };
       const hit = (tr, d, k0) => {
         startGlide(tr);
-        for (let k = 0; k < 4; k++) tr.b[k] += k0 * (d[k] - tr.b[k]);
+        // tâm khung bám theo k0; cỡ khung làm mượt riêng (tối đa 0,3 mỗi lượt) để khung không đổi cỡ đột ngột
+        const b = tr.b, ks = Math.min(k0, 0.3);
+        let cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = b[2] - b[0], h = b[3] - b[1];
+        cx += k0 * ((d[0] + d[2]) / 2 - cx); cy += k0 * ((d[1] + d[3]) / 2 - cy); w += ks * (d[2] - d[0] - w); h += ks * (d[3] - d[1] - h);
+        tr.b = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
         tr.s += 0.4 * (d[4] - tr.s);
         for (const c in tr.v) tr.v[c] *= 0.6;
         tr.v[d[5]] = (tr.v[d[5]] || 0) + d[4];
@@ -871,9 +878,10 @@ function makeTracker() {
 
 /* ---------- Cỡ ảnh khi quét video và camera: tự chọn theo tốc độ máy ---------- */
 // Ảnh càng lớn càng thấy rõ rác nhỏ, ở xa, nhưng mỗi lượt lâu hơn. Mỗi lượt nhanh dư sức thì nâng một nấc, chậm quá thì hạ một
-// nấc, trong khoảng theo cài đặt "Độ phân giải": Nhanh 320–480 · Chuẩn 480–800 · Chi tiết 640–960.
+// nấc, trong khoảng theo cài đặt "Độ phân giải": Nhanh 320–480 · Chuẩn 480–960 · Chi tiết 640–960 (mỗi lượt được lâu hơn).
+// 960 là cỡ ảnh huấn luyện của mô hình: thử trên video hồ sen, ở 960 mô hình thấy nhiều vật nhất.
 const SCAN_STEPS = [320, 384, 480, 576, 640, 736, 800, 896, 960];
-const scanRange = () => (st.res <= 640 ? [320, 480] : st.res >= 1280 ? [640, 960] : [480, 800]);
+const scanRange = () => (st.res <= 640 ? [320, 480] : st.res >= 1280 ? [640, 960] : [480, 960]);
 function makeSizer(budget) {   // budget: thời gian một lượt mong muốn (ms)
   let i = -1, ms = 0, n = 0;
   const clamp = () => { const [lo, hi] = scanRange(), a = SCAN_STEPS.indexOf(lo), b = SCAN_STEPS.indexOf(hi); i = i < 0 ? a : Math.min(b, Math.max(a, i)); };
@@ -912,7 +920,7 @@ async function openVideo(file, opts = {}) {
       setTimeout(() => rej(new Error("video tải quá lâu")), 30000);
     });
   } catch (e) { toast("Lỗi khi mở video: " + e.message); URL.revokeObjectURL(v.src); return; }
-  const V = { v, file, name: file.name || "Video", run: true, first: true, boxes: [], trk: makeTracker(), sizer: makeSizer(250), ver: 0, hist: [], best: null, rec: null, size: 0, ms: 0, n: 0, s: 1, where: "", epoch: 0, lastPanel: 0, t0: performance.now() };
+  const V = { v, file, name: file.name || "Video", run: true, first: true, boxes: [], trk: makeTracker(), sizer: makeSizer(st.res >= 1280 ? 400 : 250), ver: 0, hist: [], best: null, rec: null, size: 0, ms: 0, n: 0, s: 1, where: "", epoch: 0, lastPanel: 0, t0: performance.now() };
   st.vp = V; st.busy = true; videoUi(true);
   $("caption").textContent = "Video · AI nhận dạng trong lúc phát (máy chậm thì video tự phát chậm lại cho khung rác khớp hình); bấm “Lưu video” để ghi cả video có khung rác";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1239,7 +1247,7 @@ async function startLive() {
   catch (e) { toast("Không mở được camera: " + (e.message || e.name)); return; }
   const v = document.createElement("video"); v.playsInline = true; v.muted = true; v.srcObject = stream;
   try { await v.play(); } catch (e) {}
-  const L = { stream, v, run: true, boxes: [], trk: makeTracker(), sizer: makeSizer(200), vw: 0, vh: 0, s: 1, ms: 0, n: 0, t0: performance.now(), lastPanel: 0, rec: null, where: "" };
+  const L = { stream, v, run: true, boxes: [], trk: makeTracker(), sizer: makeSizer(st.res >= 1280 ? 300 : 200), vw: 0, vh: 0, s: 1, ms: 0, n: 0, t0: performance.now(), lastPanel: 0, rec: null, where: "" };
   st.busy = true; st.live = L; st.focus = null; resetExtra(); setSamplePressed(-1);
   $("liveStop").hidden = false; $("liveStop").textContent = "✕ Tắt camera"; $("recBtn").hidden = !canRecord(); recLabel();
   $("caption").textContent = "Camera trực tiếp · bấm “Quay” để ghi lại video kết quả, “Tắt camera” để giữ khung hình này";
