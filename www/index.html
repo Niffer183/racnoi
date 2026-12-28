@@ -561,8 +561,8 @@ function drawCluster(g, W, H, vis, k) {
   g.fillStyle = "#fff"; g.fillText(t, tx + fs * 0.4, ty + fs * 0.25);
   g.restore();
 }
-function renderPanel(boxes, meta, onMeta) { // chỉ hiện mức độ ô nhiễm, không hiện số vật thể
-  const lv = C.summarize(boxes).level, li = C.LEVELS.indexOf(lv);
+function renderPanel(boxes, meta, onMeta, n) { // chỉ hiện mức độ ô nhiễm, không hiện số vật thể; n: số khung đã ổn định (video, camera)
+  const lv = n == null ? C.summarize(boxes).level : C.level(n), li = C.LEVELS.indexOf(lv);
   $("lvPill").textContent = lv.name; $("vband").style.setProperty("--lv", lv.color); $("onMeta").textContent = onMeta || "";
   $("mk").style.left = 12.5 + 25 * li + "%"; $("mk").textContent = lv.name;
   $("gauge").querySelectorAll("div").forEach((d, i) => d.classList.toggle("on", i === li));
@@ -777,11 +777,13 @@ function recLabel() {
 }
 
 /* ---------- Giữ khung rác ổn định giữa các lượt nhận dạng (video, camera, video lưu ra) ---------- */
-// Mỗi vật rác thành một "vệt": lượt sau khớp với vệt cũ theo độ chồng khung hoặc tâm gần nhau thì vị trí, độ tin cậy được
-// làm mượt dần, loại rác chọn theo phiếu (khỏi nhảy nhãn). Khung mới chỉ hiện khi đã thấy lại ở nhiều lượt gần đây (hoặc độ
-// tin cậy cao); lượt nào bỏ sót thì vẫn giữ khung thêm một lúc (≥ 0,7 giây). Nhờ vậy khung không chớp tắt, không giật.
+// Mỗi vật rác thành một "vệt": lượt sau khớp với vệt cũ theo độ chồng khung hoặc tâm gần nhau. Vật đứng yên thì vị trí khung
+// được làm mượt mạnh (khung không rung); vật trôi hoặc camera lia thì khung bám nhanh theo. Loại rác chọn theo phiếu (khỏi nhảy
+// nhãn). Khung mới chỉ hiện khi đã thấy lại ở nhiều lượt gần đây (hoặc độ tin cậy cao); lượt nào bỏ sót thì vẫn giữ khung thêm
+// một lúc (≥ 0,7 giây). Giữa hai lượt, khung trượt mượt tới vị trí mới thay vì nhảy cóc. Mức ô nhiễm xếp theo số khung
+// trung vị trong 1 giây gần nhất, nên nhãn mức không nhảy qua lại.
 function makeTracker() {
-  let T = [], U = [];
+  let T = [], U = [], Hc = [];
   const gap = () => { const n = U.length; if (n < 2) return 0.1; const d = []; for (let i = Math.max(1, n - 8); i < n; i++) d.push(U[i] - U[i - 1]); d.sort((a, b) => a - b); return d[d.length >> 1]; };
   const holds = () => { const g = gap(); return [Math.max(0.7, 2.5 * g), Math.max(0.3, 2.5 * g), Math.max(1, 4 * g)]; };
   const near = (a, d) => {
@@ -789,16 +791,33 @@ function makeTracker() {
     const sz = Math.max(a[2] - a[0], a[3] - a[1], d[2] - d[0], d[3] - d[1]), dist = Math.hypot((a[0] + a[2] - d[0] - d[2]) / 2, (a[1] + a[3] - d[1] - d[3]) / 2);
     return dist <= 0.6 * sz ? 0.1 * (1 - dist / (0.6 * sz)) : -1;
   };
+  // vật xê dịch ít (nhiễu của mô hình) → làm mượt mạnh; xê dịch nhiều so với cỡ khung (vật trôi, camera lia) → bám gần hết
+  const follow = (a, d) => {
+    const sz = Math.max(a[2] - a[0], a[3] - a[1], d[2] - d[0], d[3] - d[1], 1e-6), r = Math.hypot((a[0] + a[2] - d[0] - d[2]) / 2, (a[1] + a[3] - d[1] - d[3]) / 2) / sz;
+    return 0.45 + 0.5 * Math.min(1, Math.max(0, (r - 0.03) / 0.17));
+  };
+  // vị trí khung lúc t: đang trượt từ p0 (chỗ khung đang đứng khi có kết quả mới) tới b trong G giây, chậm dần khi tới nơi
+  const pos = (tr, t) => {
+    if (!tr.p0) return tr.b;
+    const k = Math.min(1, Math.max(0, (t - tr.ts) / tr.G));
+    if (k >= 1) { tr.p0 = null; return tr.b; }
+    const e = k * (2 - k);
+    return [0, 1, 2, 3].map((i) => tr.p0[i] + (tr.b[i] - tr.p0[i]) * e);
+  };
+  const view = (t, conf) => { const h = holds()[0]; return T.filter((tr) => tr.on && t - tr.last <= h && tr.s >= conf - 0.08).map((tr) => { const q = pos(tr, t); return [q[0], q[1], q[2], q[3], tr.s, tr.c]; }); };
   return {
-    reset() { T = []; U = []; },
-    update(dets, t, conf) {
-      if (U.length && t < U[U.length - 1] - 0.25) { T = []; U = []; }   // tua ngược thì làm lại từ đầu
+    reset() { T = []; U = []; Hc = []; },
+    // t: giờ của khung hình vừa nhận dạng; now: giờ đang chiếu lúc có kết quả (khung bắt đầu trượt từ lúc này)
+    update(dets, t, conf, now = t) {
+      if (U.length && t < U[U.length - 1] - 0.25) { T = []; U = []; Hc = []; }   // tua ngược thì làm lại từ đầu
       U.push(t); if (U.length > 40) U.shift();
       const [holdOn, holdNew, win] = holds(), lo = Math.max(MIN_CONF, conf - 0.1), D = dets.filter((d) => d[4] >= lo), P = [];
       T.forEach((tr, i) => D.forEach((d, j) => { const q = near(tr.b, d); if (q >= 0) P.push([q + (tr.c === d[5] ? 1 : 0), i, j]); }));
       P.sort((a, b) => b[0] - a[0]);
       const ti = new Set(), dj = new Set();
+      const G = Math.min(0.4, 0.9 * gap()), glide = G >= 0.04;   // lượt dày như mỗi khung hình thì khỏi trượt
       const hit = (tr, d, k0) => {
+        if (glide) { tr.p0 = pos(tr, now).slice(); tr.ts = now; tr.G = G; } else tr.p0 = null;
         for (let k = 0; k < 4; k++) tr.b[k] += k0 * (d[k] - tr.b[k]);
         tr.s += 0.4 * (d[4] - tr.s);
         for (const c in tr.v) tr.v[c] *= 0.6;
@@ -806,7 +825,7 @@ function makeTracker() {
         let bc = tr.c; for (const c in tr.v) if (tr.v[c] > (tr.v[bc] || 0)) bc = +c;
         tr.c = bc; tr.n++; tr.last = t; tr.hits.push(t);
       };
-      for (const [, i, j] of P) { if (ti.has(i) || dj.has(j)) continue; ti.add(i); dj.add(j); hit(T[i], D[j], 0.55); }
+      for (const [, i, j] of P) { if (ti.has(i) || dj.has(j)) continue; ti.add(i); dj.add(j); hit(T[i], D[j], follow(T[i].b, D[j])); }
       // lượt ghép thứ hai, nới rộng: vật đã trôi xa hơn (camera lia) thì vẫn nhận là vật cũ và kéo khung theo nhanh hơn
       const P2 = [];
       T.forEach((tr, i) => { if (ti.has(i)) return; D.forEach((d, j) => {
@@ -830,13 +849,17 @@ function makeTracker() {
         const b = tr.b, ab = (b[2] - b[0]) * (b[3] - b[1]);
         const host = keep.find((k) => { const c = k.b, iw = Math.min(b[2], c[2]) - Math.max(b[0], c[0]), ih = Math.min(b[3], c[3]) - Math.max(b[1], c[1]);
           if (iw <= 0 || ih <= 0) return false; const I = iw * ih, ac = (c[2] - c[0]) * (c[3] - c[1]); return I / (ab + ac - I) >= 0.3 || I / Math.max(1e-6, Math.min(ab, ac)) >= 0.7; });
-        if (!host) keep.push(tr); else { host.n = Math.max(host.n, tr.n); host.on = host.on || tr.on; }
+        if (!host) keep.push(tr); else { host.n = Math.max(host.n, tr.n); host.on = host.on || tr.on; host.hits = [...new Set([...host.hits, ...tr.hits])].sort((x, y) => x - y); }
       }
       T = keep;
+      Hc.push([t, view(t, conf).length]); while (Hc.length && t - Hc[0][0] > 1) Hc.shift();
     },
-    view(t, conf) {
-      const h = holds()[0];
-      return T.filter((tr) => tr.on && t - tr.last <= h && tr.s >= conf - 0.08).map((tr) => [tr.b[0], tr.b[1], tr.b[2], tr.b[3], tr.s, tr.c]);
+    view,
+    moving(t) { return T.some((tr) => tr.p0 && t - tr.ts < tr.G); },   // còn khung đang trượt thì phải vẽ lại từng khung hình
+    // số khung dùng để xếp mức ô nhiễm: trung vị số khung hiện ra ở các lượt trong 1 giây gần nhất (không có lượt nào thì lấy số đang hiện)
+    steady(t, conf) {
+      const a = Hc.filter((h) => t - h[0] <= 1 && h[0] <= t + 0.05).map((h) => h[1]).sort((x, y) => x - y);
+      return a.length ? a[a.length >> 1] : view(t, conf).length;
     },
   };
 }
@@ -873,7 +896,7 @@ async function openVideo(file, opts = {}) {
   // Canvas trong suốt phủ lên chỉ vẽ lại khung rác khi có kết quả mới, khi đổi cài đặt hoặc đổi cỡ màn hình.
   // Riêng lúc quay kiểu cũ (MediaRecorder, máy chưa có WebCodecs) mới vẽ cả hình video vào canvas để ghi.
   $("cvwrap").insertBefore(v, cv); cv.classList.add("ovl");
-  let lastSec = -1, dirty = true, lastProg = 0, wasRec = false, lastKey = "";
+  let lastSec = -1, dirty = true, lastProg = 0, wasRec = false, lastKey = "", wasMv = false;
   V.redraw = () => { dirty = true; };
   if (window.ResizeObserver) { V.ro = new ResizeObserver(V.redraw); V.ro.observe(cv); }
   const frame = (now) => {
@@ -883,9 +906,10 @@ async function openVideo(file, opts = {}) {
       const s = Math.min(1, 960 / Math.max(vw, vh)), w = even(vw * s), h = even(vh * s);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirty = true; }
       V.s = s;
-      const vb = V.trk.view(v.currentTime, st.conf), key = V.ver + ":" + vb.length;   // khung đã giữ ổn định, theo giờ video đang chiếu
+      const vb = V.trk.view(v.currentTime, st.conf), mv = V.trk.moving(v.currentTime), key = V.ver + ":" + vb.length;   // khung đã giữ ổn định, theo giờ video đang chiếu
       if (V.rec) { g.drawImage(v, 0, 0, w, h); drawBoxes(g, v, w, h, vb, s); wasRec = true; }
-      else if (dirty || wasRec || key !== lastKey) { dirty = wasRec = false; lastKey = key; g.clearRect(0, 0, w, h); drawBoxes(g, null, w, h, vb, s); }
+      else if (dirty || wasRec || mv || wasMv || key !== lastKey) { dirty = wasRec = false; lastKey = key; g.clearRect(0, 0, w, h); drawBoxes(g, null, w, h, vb, s); }
+      wasMv = mv;
     }
     if (!(now - lastProg < 200)) { lastProg = now; vProgress(V); }
     if (V.rec) { const sec = Math.floor((Date.now() - V.recT0) / 1000); if (sec !== lastSec) { lastSec = sec; recLabel(); } }
@@ -908,7 +932,7 @@ async function openVideo(file, opts = {}) {
       if (!V.run || ep !== V.epoch) continue;
       const ms = performance.now() - t0; V.ms = V.ms ? (V.first ? ms : 0.7 * V.ms + 0.3 * ms) : ms; V.n++;
       if (V.first) { V.first = false; startPlay(); } // lượt đầu chạy trên khung hình đầu tiên trước khi phát: không bỏ sót đoạn mở đầu
-      V.boxes = r.boxes; V.size = r.size; V.where = r.where; V.trk.update(r.boxes, t, st.conf); V.ver++; V.redraw();
+      V.boxes = r.boxes; V.size = r.size; V.where = r.where; V.trk.update(r.boxes, t, st.conf, v.currentTime); V.ver++; V.redraw();
       // Mỗi lượt nhận dạng nên phủ không quá ~0,3 giây video: máy nhận dạng chậm thì cho video phát chậm lại (tối thiểu ½)
       // để khung rác bám sát hình và cả video được nhận dạng dày hơn. Lúc quay kiểu cũ thì giữ tốc độ thật.
       const want = 0.3 / Math.max(0.05, V.ms / 1000), rate = V.rec || want >= 0.9 ? 1 : Math.round(Math.max(0.5, want) * 20) / 20;
@@ -922,7 +946,7 @@ async function openVideo(file, opts = {}) {
       const now = performance.now();
       if (now - V.lastPanel > 500) {
         V.lastPanel = now;
-        renderPanel(V.trk.view(v.currentTime, st.conf), `Video · AI ở ${whereLbl(V.where)} · ảnh ${V.size} · độ nhạy ${fmt(st.conf)} · đã xem ${V.hist.length} lượt`, `● ${fmt(1000 / Math.max(1, V.ms), 1)} lần/giây`);
+        renderPanel(V.trk.view(v.currentTime, st.conf), `Video · AI ở ${whereLbl(V.where)} · ảnh ${V.size} · độ nhạy ${fmt(st.conf)} · đã xem ${V.hist.length} lượt`, `● ${fmt(1000 / Math.max(1, V.ms), 1)} lần/giây`, V.trk.steady(v.currentTime, st.conf));
       }
       await sleep(yieldMs());
     }
@@ -1037,7 +1061,7 @@ async function exportVideo() {
     const raw = trk.view(T, st.conf);
     og.drawImage(v, 0, 0, w, h);
     drawBoxes(og, v, w, h, raw.map((b) => [b[0] / sa, b[1] / sa, b[2] / sa, b[3] / sa, b[4], b[5]]), w / vw, k);
-    exBadge(og, C.level(raw.length), k);
+    exBadge(og, C.level(trk.steady(T, st.conf)), k);
     g.drawImage(off, 0, 0);
   };
   const E = { cancel: false }; st.ex = E; exportUi(true);
@@ -1219,12 +1243,12 @@ async function startLive() {
       let r;
       try { r = await detectFrame(v, vw, vh, LIVE_SIZE[st.res] || 480); }
       catch (e) { console.error(e); toast("Lỗi nhận dạng: " + (e.message || e)); break; }
-      L.boxes = r.boxes; L.vw = vw; L.vh = vh; L.size = r.size; L.where = r.where; L.trk.update(r.boxes, t0 / 1000, st.conf);
+      L.boxes = r.boxes; L.vw = vw; L.vh = vh; L.size = r.size; L.where = r.where; L.trk.update(r.boxes, t0 / 1000, st.conf, performance.now() / 1000);
       L.ms = 0.7 * (L.ms || performance.now() - t0) + 0.3 * (performance.now() - t0); L.n++;
       const now = performance.now();
       if (now - L.lastPanel > 500) {
         L.lastPanel = now;
-        renderPanel(L.trk.view(now / 1000, st.conf), `Trực tiếp · AI ở ${whereLbl(L.where)} · ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`);
+        renderPanel(L.trk.view(now / 1000, st.conf), `Trực tiếp · AI ở ${whereLbl(L.where)} · ảnh ${L.size} · độ nhạy ${fmt(st.conf)}`, `● ${fmt(1000 / Math.max(1, L.ms), 1)} lần/giây`, L.trk.steady(now / 1000, st.conf));
       }
       await sleep(yieldMs());
     }
