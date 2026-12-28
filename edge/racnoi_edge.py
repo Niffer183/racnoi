@@ -370,7 +370,7 @@ def main():
     print("Thiết bị:", device_name(), "|", backend, flush=True)
 
     # Khởi động và đo tốc độ bằng ảnh mẫu của app
-    sample = HERE.parent / "www" / "samples" / "kenh_ke_da.jpg"
+    sample = HERE.parent / "www" / "samples" / "mat_nuoc_bo_ke.jpg"
     img = cv2.imread(str(sample)) if sample.exists() else None
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB) if img is not None else np.full((720, 1280, 3), 114, np.uint8)
     bench = {}
